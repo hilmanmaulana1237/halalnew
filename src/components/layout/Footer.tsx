@@ -148,20 +148,6 @@ export const Footer: React.FC = () => {
               </li>
               <li className="flex items-start gap-2.5 text-neutral-300">
                 <div className="w-7 h-7 rounded-lg bg-[#F5D32F]/15 flex items-center justify-center shrink-0 mt-0.5">
-                  <Phone className="w-4 h-4 text-[#F5D32F]" />
-                </div>
-                <div>
-                  <div className="text-xs text-neutral-400">{t('footer_office_phone')}</div>
-                  <a href="tel:08121462581" className="text-white hover:text-[#F5D32F] font-bold transition-colors block">
-                    08121462581
-                  </a>
-                  <a href="tel:0227800525" className="text-neutral-300 hover:text-[#F5D32F] text-xs font-semibold transition-colors">
-                    (022) 7800525
-                  </a>
-                </div>
-              </li>
-              <li className="flex items-start gap-2.5 text-neutral-300">
-                <div className="w-7 h-7 rounded-lg bg-[#F5D32F]/15 flex items-center justify-center shrink-0 mt-0.5">
                   <Mail className="w-4 h-4 text-[#F5D32F]" />
                 </div>
                 <div>
@@ -199,10 +185,6 @@ export const Footer: React.FC = () => {
           </p>
           <div className="flex items-center gap-3 flex-wrap">
             <span className="text-[#F5D32F] font-bold">{t('footer_accreditation')}</span>
-            <span className="text-[#C9A5E8]">•</span>
-            <span className="text-white font-bold">{isEn ? 'Food & Beverage Scope' : 'Lingkup Makanan & Minuman'}</span>
-            <span className="text-[#C9A5E8]">•</span>
-            <span className="text-[#F5D32F] font-bold">{isEn ? 'Valid until May 24, 2028' : 'Berlaku s.d. 24 Mei 2028'}</span>
           </div>
         </div>
       </div>

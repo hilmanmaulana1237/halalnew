@@ -87,15 +87,12 @@ export const ContactPage: React.FC = () => {
                 <div className="flex items-start gap-3">
                   <Phone className="w-5 h-5 text-[#6b1282] shrink-0 mt-0.5" />
                   <div>
-                    <h5 className="font-bold text-neutral-900">{isEn ? 'Telephone & WhatsApp' : 'Telepon & WhatsApp'}</h5>
+                    <h5 className="font-bold text-neutral-900">{isEn ? 'Official WhatsApp' : 'WhatsApp Resmi'}</h5>
                     <p className="text-neutral-600 mt-1">
                       {isEn ? 'Official WhatsApp:' : 'WA Resmi:'}{' '}
                       <a href="https://wa.me/6282126493700" className="text-[#6b1282] font-bold hover:underline">
                         +62 821-2649-3700
                       </a>
-                    </p>
-                    <p className="text-neutral-600">
-                      {isEn ? 'Registered LPH Phone (SK): 08121462581 / Office: (022) 7800525' : 'Telepon LPH (SK): 08121462581 / Kantor: (022) 7800525'}
                     </p>
                   </div>
                 </div>

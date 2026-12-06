@@ -148,7 +148,6 @@ export const translations: Translations = {
   footer_col_units: { id: 'Unit Layanan', en: 'Service Units' },
   footer_col_contact: { id: 'Kontak Resmi', en: 'Official Contacts' },
   footer_faq: { id: 'Pusat Bantuan (FAQ)', en: 'Help Center (FAQ)' },
-  footer_office_phone: { id: 'Telepon Kantor', en: 'Office Phone' },
   footer_office_hours: { id: 'Jam Operasional Layanan', en: 'Service Operating Hours' },
   footer_accreditation: { id: 'Akreditasi Utama BPJPH Kemenag RI', en: 'BPJPH Official Main LPH Accredited' },
 };

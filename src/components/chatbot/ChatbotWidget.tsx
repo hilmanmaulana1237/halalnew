@@ -15,8 +15,8 @@ import {
   ChevronDown
 } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
-import { api } from '@/services/api';
 import { askOpenRouterAI } from '@/services/openRouterService';
+import { AiMarkdownText } from '@/components/ui/ai-markdown-text';
 
 interface Message {
   id: string;
@@ -109,8 +109,8 @@ const KNOWLEDGE_BASE: SmartAnswer[] = [
   },
   {
     keywords: ['kontak', 'hubungi', 'wa', 'whatsapp', 'admin', 'telepon', 'phone', 'contact', 'call', 'cs', 'customer service', 'bicara'],
-    answerId: `📞 **Kontak Layanan Resmi LPH UIN SGD:**\n\nAnda dapat berkonsultasi langsung dengan petugas pelayanan dan verifikator kami melalui saluran berikut:\n\n• **WhatsApp Layanan:** +62 821-2649-3700\n• **Telepon LPH (SK):** 08121462581\n• **Email Resmi:** lph_halal@uinsgd.ac.id\n• **Website:** halal.uinsgd.ac.id\n\nKlik tombol di bawah untuk langsung terhubung ke WhatsApp Admin kami.`,
-    answerEn: `📞 **Official Support Contacts:**\n\nYou can consult directly with our verification officers and support team through:\n\n• **WhatsApp Support:** +62 821-2649-3700\n• **Registered Phone (Decree):** 08121462581\n• **Email:** lph_halal@uinsgd.ac.id\n• **Website:** halal.uinsgd.ac.id\n\nClick the button below to connect with our official WhatsApp Admin immediately.`,
+    answerId: `📞 **Kontak Layanan Resmi LPH UIN SGD:**\n\nAnda dapat berkonsultasi langsung dengan petugas pelayanan dan verifikator kami melalui saluran berikut:\n\n• **WhatsApp Layanan:** +62 821-2649-3700\n• **Email Resmi:** lph_halal@uinsgd.ac.id\n• **Website:** halal.uinsgd.ac.id\n\nKlik tombol di bawah untuk langsung terhubung ke WhatsApp Admin kami.`,
+    answerEn: `📞 **Official Support Contacts:**\n\nYou can consult directly with our verification officers and support team through:\n\n• **WhatsApp Support:** +62 821-2649-3700\n• **Email:** lph_halal@uinsgd.ac.id\n• **Website:** halal.uinsgd.ac.id\n\nClick the button below to connect with our official WhatsApp Admin immediately.`,
     isFallback: true,
     suggestedAction: {
       labelId: 'Chat WhatsApp Sekarang',
@@ -119,53 +119,6 @@ const KNOWLEDGE_BASE: SmartAnswer[] = [
     }
   }
 ];
-
-const renderFormattedMessage = (text: string, isUser: boolean) => {
-  if (isUser) {
-    return <span className="whitespace-pre-line">{text}</span>;
-  }
-
-  const lines = text.split('\n');
-
-  return (
-    <div className="space-y-1 text-xs sm:text-[13px] leading-relaxed">
-      {lines.map((line, lineIdx) => {
-        if (!line.trim()) {
-          return <div key={lineIdx} className="h-1.5" />;
-        }
-
-        // Split by markdown bold (**...**) and italic (*...*)
-        const segments = line.split(/(\*\*.*?\*\*|\*.*?\*)/g);
-
-        return (
-          <div key={lineIdx} className="leading-relaxed">
-            {segments.map((seg, segIdx) => {
-              if (seg.startsWith('**') && seg.endsWith('**') && seg.length >= 4) {
-                const boldContent = seg.slice(2, -2);
-                return (
-                  <strong key={segIdx} className="font-bold text-[#1a0726]">
-                    {boldContent}
-                  </strong>
-                );
-              }
-              if (seg.startsWith('*') && seg.endsWith('*') && seg.length >= 2) {
-                const italicContent = seg.slice(1, -1);
-                return (
-                  <em key={segIdx} className="italic text-neutral-700">
-                    {italicContent}
-                  </em>
-                );
-              }
-              // Clean any stray asterisks just in case
-              const cleaned = seg.replace(/\*\*/g, '');
-              return <span key={segIdx}>{cleaned}</span>;
-            })}
-          </div>
-        );
-      })}
-    </div>
-  );
-};
 
 export const ChatbotWidget: React.FC = () => {
   const { language, t } = useLanguage();
@@ -429,7 +382,11 @@ export const ChatbotWidget: React.FC = () => {
                         : 'bg-white text-neutral-800 border border-purple-100 rounded-tl-xs shadow-xs'
                         }`}
                     >
-                      {renderFormattedMessage(m.text, isUser)}
+                      {isUser ? (
+                        <span className="whitespace-pre-line">{m.text}</span>
+                      ) : (
+                        <AiMarkdownText text={m.text} />
+                      )}
                     </div>
 
                     <span className="text-[10px] text-neutral-400 mt-1 px-1 flex items-center gap-1">

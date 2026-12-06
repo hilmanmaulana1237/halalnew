@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { Button, Card, Input, Accordion } from '@heroui/react';
-import { HelpCircle, Search, Sparkles, MessageCircle, ArrowRight, ChevronDown } from 'lucide-react';
-import { api } from '@/services/api';
+import { HelpCircle, Sparkles, MessageCircle, ArrowRight, ArrowUpRight, ChevronDown } from 'lucide-react';
 import type { KnowledgeBaseItem } from '@/types';
 import { useLanguage } from '@/context/LanguageContext';
 import { SparklesCore } from '@/components/ui/sparkles';
+import { askOpenRouterAI, type SuggestedAction } from '@/services/openRouterService';
+import { AiMarkdownText } from '@/components/ui/ai-markdown-text';
 
 const INITIAL_FAQS_ID: KnowledgeBaseItem[] = [
   {
@@ -113,7 +115,7 @@ const INITIAL_FAQS_EN: KnowledgeBaseItem[] = [
 ];
 
 export const QnaPage: React.FC = () => {
-  const { language, t } = useLanguage();
+  const { language } = useLanguage();
   const isEn = language === 'en';
 
   const [faqs, setFaqs] = useState<KnowledgeBaseItem[]>(isEn ? INITIAL_FAQS_EN : INITIAL_FAQS_ID);
@@ -123,38 +125,79 @@ export const QnaPage: React.FC = () => {
   // AI QnA state
   const [aiQuestion, setAiQuestion] = useState('');
   const [aiAnswer, setAiAnswer] = useState<string | null>(null);
+  const [aiAction, setAiAction] = useState<SuggestedAction | undefined>(undefined);
+  const [aiWaUrl, setAiWaUrl] = useState<string | undefined>(undefined);
+  const [aiErrorNotice, setAiErrorNotice] = useState<string | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
 
   useEffect(() => {
-    setFaqs(isEn ? INITIAL_FAQS_EN : INITIAL_FAQS_ID);
+    const baseFaqs = isEn ? INITIAL_FAQS_EN : INITIAL_FAQS_ID;
+    try {
+      const rawKb = localStorage.getItem('lph_kb_list');
+      if (rawKb) {
+        const parsed = JSON.parse(rawKb);
+        if (Array.isArray(parsed) && parsed.length > 0 && !isEn) {
+          const merged = [...baseFaqs];
+          parsed.forEach((item: KnowledgeBaseItem) => {
+            if (
+              item?.question &&
+              item?.answer &&
+              !merged.some((b) => b.question.toLowerCase() === item.question.toLowerCase())
+            ) {
+              merged.push(item);
+            }
+          });
+          setFaqs(merged);
+          setActiveCategory('ALL');
+          return;
+        }
+      }
+    } catch {}
+    setFaqs(baseFaqs);
     setActiveCategory('ALL');
   }, [language, isEn]);
 
-  const handleAskAI = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!aiQuestion.trim()) return;
+  const askQuestionText = async (questionText: string) => {
+    const cleaned = questionText.trim();
+    if (!cleaned || aiLoading) return;
+    setAiQuestion(cleaned);
     setAiLoading(true);
     setAiAnswer(null);
+    setAiAction(undefined);
+    setAiWaUrl(undefined);
+    setAiErrorNotice(null);
 
     try {
-      const res = await api.post('/chat/message', {
-        message: aiQuestion,
-        history: [],
-      });
-      if (res.data?.success) {
-        setAiAnswer(res.data.data.answer);
-      } else {
-        throw new Error('Fallback');
-      }
-    } catch {
+      const result = await askOpenRouterAI(cleaned, [], language);
+      setAiAnswer(result.answer);
+      setAiAction(result.suggestedAction);
+      setAiWaUrl(result.waUrl);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : '';
+      const isRateLimited = msg.toLowerCase().includes('terlalu banyak');
+      setAiErrorNotice(
+        isRateLimited
+          ? msg
+          : isEn
+            ? 'AI connection is temporarily busy. Below is a quick guide, or contact our official WhatsApp team directly.'
+            : 'Koneksi ke AI sedang sibuk. Berikut panduan ringkasnya, atau langsung konsultasi dengan tim kami via WhatsApp.'
+      );
       setAiAnswer(
         isEn
           ? 'Under BPJPH regulations and LPH UIN SGD Bandung guidelines, every business must ensure raw materials possess valid halal certificates or belong to the positive list. Please contact our auditor team via WhatsApp for personalized technical support.'
-          : 'Berdasarkan regulasi jaminan produk halal BPJPH dan pedoman LPH UIN SGD Bandung, setiap pelaku usaha wajib memastikan bahan baku memiliki sertifikat halal yang valid atau masuk dalam daftar positive list. Silakan hubungi tim auditor kami via WhatsApp untuk konsultasi teknis lebih detail.'
+          : 'Berdasarkan aturan jaminan produk halal BPJPH dan pedoman LPH UIN SGD Bandung, setiap pelaku usaha wajib memastikan bahan baku memiliki sertifikat halal yang valid atau masuk daftar bahan aman. Silakan hubungi tim auditor kami via WhatsApp untuk bantuan teknis lebih lanjut.'
+      );
+      setAiWaUrl(
+        `https://wa.me/6282126493700?text=${encodeURIComponent(`Halo Admin LPH UIN SGD, saya ingin bertanya mengenai: "${cleaned}"`)}`
       );
     } finally {
       setAiLoading(false);
     }
+  };
+
+  const handleAskAI = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await askQuestionText(aiQuestion);
   };
 
   const categories = isEn
@@ -231,7 +274,7 @@ export const QnaPage: React.FC = () => {
               ? 'Ask specific questions about raw materials, SIHALAL documents, or audit procedures.'
               : 'Ajukan pertanyaan spesifik tentang bahan, dokumen SIHALAL, atau alur sertifikasi halal.'}
           </p>
-          <form onSubmit={handleAskAI} className="flex gap-2">
+          <form onSubmit={handleAskAI} className="flex flex-col sm:flex-row gap-2">
             <Input
               placeholder={
                 isEn
@@ -240,6 +283,7 @@ export const QnaPage: React.FC = () => {
               }
               value={aiQuestion}
               onChange={(e) => setAiQuestion(e.target.value)}
+              maxLength={500}
               className="flex-1"
               required
             />
@@ -247,19 +291,86 @@ export const QnaPage: React.FC = () => {
               type="submit"
               variant="primary"
               isPending={aiLoading}
-              className="bg-[#6b1282] hover:bg-[#581c87] text-white font-bold px-6 rounded-xl text-xs sm:text-sm"
+              className="bg-[#6b1282] hover:bg-[#581c87] text-white font-bold px-6 rounded-xl text-xs sm:text-sm cursor-pointer shrink-0"
             >
-              {isEn ? 'Ask AI' : 'Tanya AI'}
+              {aiLoading ? (isEn ? 'Answering...' : 'Memproses...') : (isEn ? 'Ask AI' : 'Tanya AI')}
             </Button>
           </form>
 
+          {/* Example Prompts */}
+          <div className="flex flex-wrap gap-1.5 pt-1">
+            {(isEn
+              ? [
+                  'How long does regular halal certification take?',
+                  'Documents needed for SIHALAL registration?',
+                  'Does bakery emulsifier require a halal check?',
+                ]
+              : [
+                  'Berapa lama proses sertifikasi halal reguler?',
+                  'Apa saja syarat dokumen daftar di SIHALAL?',
+                  'Bagaimana cara cek biaya estimasi audit?',
+                ]
+            ).map((sample) => (
+              <Button
+                key={sample}
+                size="sm"
+                variant="outline"
+                isDisabled={aiLoading}
+                onPress={() => void askQuestionText(sample)}
+                className="border-purple-200 bg-purple-50/50 hover:bg-purple-100/70 text-[#6b1282] text-[11px] font-semibold rounded-full px-3 py-1 cursor-pointer"
+              >
+                {sample}
+              </Button>
+            ))}
+          </div>
+
           {aiAnswer && (
-            <div className="p-4 rounded-2xl bg-purple-50/70 border border-purple-200 text-xs sm:text-sm text-purple-950 space-y-2 mt-4 animate-in fade-in duration-300">
+            <div className="p-4 sm:p-5 rounded-2xl bg-purple-50/70 border border-purple-200 text-xs sm:text-sm text-purple-950 space-y-3 mt-4 animate-in fade-in duration-300">
               <span className="font-bold text-[#6b1282] flex items-center gap-1.5">
                 <Sparkles className="w-4 h-4 text-purple-600" />
                 {isEn ? 'Halal Assistant Answer:' : 'Jawaban Asisten Halal:'}
               </span>
-              <p className="leading-relaxed">{aiAnswer}</p>
+              {aiErrorNotice && (
+                <p className="text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                  {aiErrorNotice}
+                </p>
+              )}
+              <AiMarkdownText text={aiAnswer} className="space-y-1.5 text-xs sm:text-sm leading-relaxed text-purple-950" />
+              {(aiAction || aiWaUrl) && (
+                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-purple-200/70">
+                  {aiAction &&
+                    (aiAction.to ? (
+                      <Link
+                        to={aiAction.to}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#FFF7D1] hover:bg-[#ffef9e] text-[#713f12] font-bold text-xs border border-[#F5D32F] transition-colors"
+                      >
+                        <span>{aiAction.label}</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
+                    ) : (
+                      <a
+                        href={aiAction.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#FFF7D1] hover:bg-[#ffef9e] text-[#713f12] font-bold text-xs border border-[#F5D32F] transition-colors"
+                      >
+                        <span>{aiAction.label}</span>
+                        <ArrowUpRight className="w-3.5 h-3.5" />
+                      </a>
+                    ))}
+                  {aiWaUrl && (
+                    <a
+                      href={aiWaUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-colors"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      <span>{isEn ? 'Consult via WhatsApp' : 'Tanya Lebih Lanjut via WhatsApp'}</span>
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </Card>
