@@ -16,7 +16,7 @@ export const HeroVideoBanner: React.FC = () => {
     const vid = videoRef.current;
     if (!vid) return;
     vid.muted = true;
-    vid.play().catch(() => { });
+    vid.play().catch(() => {});
   }, []);
   const [producerName, setProducerName] = useState('');
   const [certNo, setCertNo] = useState('');
@@ -68,7 +68,7 @@ export const HeroVideoBanner: React.FC = () => {
             playsInline
             preload="auto"
             poster="/assets/images/videobanner-poster.jpg"
-            onCanPlay={() => videoRef.current?.play().catch(() => { })}
+            onCanPlay={() => videoRef.current?.play().catch(() => {})}
             className="w-full h-full object-cover scale-105 filter brightness-85 contrast-115"
           >
             <source src="/assets/videos/videobanner.mp4" type="video/mp4" />
