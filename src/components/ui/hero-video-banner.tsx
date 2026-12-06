@@ -75,7 +75,7 @@ export const HeroVideoBanner: React.FC = () => {
           </video>
 
           {/* LPH Official Royal Purple & Amber Mesh Overlays that let video shine through clearly */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#1a0726] via-[#3d0b4d]/75 to-[#1a0726]/85 backdrop-blur-[0.5px]" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#1a0726] via-[#3d0b4d]/75 to-[#1a0726]/85" />
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(107,24,168,0.45),transparent_50%),radial-gradient(circle_at_80%_80%,rgba(245,211,47,0.18),transparent_50%)]" />
         </div>
 
