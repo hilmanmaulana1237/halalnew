@@ -57,7 +57,7 @@ export const HeroVideoBanner: React.FC = () => {
             playsInline
             className="w-full h-full object-cover scale-105 filter brightness-85 contrast-115"
           >
-            <source src="/assets/videos/lab-lppom.mp4" type="video/mp4" />
+            <source src="/assets/videos/videobanner.mp4" type="video/mp4" />
           </video>
 
           {/* LPH Official Royal Purple & Amber Mesh Overlays that let video shine through clearly */}

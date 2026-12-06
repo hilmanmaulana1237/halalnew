@@ -27,7 +27,7 @@ const STEPS_ID: StepItem[] = [
     title: "Permohonan & Input SIHALAL",
     subtitle: "Pendaftaran Online & Pemilihan LPH UIN SGD",
     description:
-      "Pelaku usaha mengajukan permohonan sertifikasi halal melalui portal resmi ptsp.halal.go.id (SIHALAL) dan memilih Lembaga Pemeriksa Halal (LPH) UIN Sunan Gunung Djati Bandung (Kode Registrasi: LPH-018-ID).",
+      "Pelaku usaha mengajukan permohonan sertifikasi halal melalui portal resmi ptsp.halal.go.id (SIHALAL) dan memilih Lembaga Pemeriksa Halal (LPH) UIN Sunan Gunung Djati Bandung.",
     icon: <ShieldCheck className="w-6 h-6" />,
     badge: "Langkah Awal",
     points: [
@@ -98,7 +98,7 @@ const STEPS_EN: StepItem[] = [
     title: "Application & SIHALAL Submission",
     subtitle: "Online Registration & Selecting LPH UIN SGD",
     description:
-      "Business actors submit halal applications via the official ptsp.halal.go.id (SIHALAL) portal and select Halal Inspection Agency (LPH) UIN Sunan Gunung Djati Bandung (Registration Code: LPH-018-ID).",
+      "Business actors submit halal applications via the official ptsp.halal.go.id (SIHALAL) portal and select Halal Inspection Agency (LPH) UIN Sunan Gunung Djati Bandung.",
     icon: <ShieldCheck className="w-6 h-6" />,
     badge: "Step One",
     points: [

@@ -41,7 +41,7 @@ export const PriceCalculatorPage: React.FC = () => {
   }, []);
 
   // State for interactive simulator
-  const [selectedRegion, setSelectedRegion] = useState<'BANDUNG' | 'JABAR' | 'INTERNATIONAL'>('JABAR');
+  const [selectedRegion, setSelectedRegion] = useState<'BANDUNG' | 'JABAR' | 'LUAR_JABAR' | 'INTERNATIONAL'>('JABAR');
   const [businessScale, setBusinessScale] = useState<'MIKRO_KECIL' | 'MENENGAH' | 'BESAR'>('MIKRO_KECIL');
   const [productTier, setProductTier] = useState<number>(50); // 50, 100, 200, 201
   const [isFlyerZoomed, setIsFlyerZoomed] = useState<boolean>(false);
@@ -59,7 +59,7 @@ export const PriceCalculatorPage: React.FC = () => {
     return `Mulai Rp${millions % 1 === 0 ? millions : millions.toFixed(2).replace('.', ',')} Jt`;
   };
 
-  // Calculation logic based on official flyer (dynamic from Admin)
+  // Calculation logic based on official flyer + configurable regions (dynamic from Admin)
   const getEstimatedFee = () => {
     if (selectedRegion === 'INTERNATIONAL') {
       const minPrice = flyerRates.international?.minPrice || 60000000;
@@ -84,76 +84,66 @@ export const PriceCalculatorPage: React.FC = () => {
             : `Mulai dari ${formatRupiah(amt)},- untuk Usaha Mikro / Kecil wilayah Kota Bandung.`,
           isCustom: false,
         };
-      } else {
-        const amt = flyerRates.bandung?.menengahBesar || 17000000;
-        return {
-          amount: amt,
-          label: `${formatRupiah(amt)},-`,
-          notes: isEn
-            ? 'Estimated starting fee for Medium / Large scale within Bandung City area.'
-            : `Mulai dari ${formatRupiah(amt)},- untuk Usaha Menengah / Besar wilayah Kota Bandung.`,
-          isCustom: false,
-        };
       }
+      const amt = flyerRates.bandung?.menengahBesar || 17000000;
+      return {
+        amount: amt,
+        label: `${formatRupiah(amt)},-`,
+        notes: isEn
+          ? 'Estimated starting fee for Medium / Large scale within Bandung City area.'
+          : `Mulai dari ${formatRupiah(amt)},- untuk Usaha Menengah / Besar wilayah Kota Bandung.`,
+        isCustom: false,
+      };
     }
 
-    // Jawa Barat Region
+    // Shared tiered pricing for Jawa Barat & Luar Jawa Barat
+    const isOutsideJabar = selectedRegion === 'LUAR_JABAR';
+    const regionConfig = isOutsideJabar ? flyerRates.luarJabar : flyerRates.jabar;
+    const regionNameId = isOutsideJabar ? 'Wilayah Luar Jawa Barat' : 'Wilayah Jawa Barat';
+    const regionNameEn = isOutsideJabar ? 'Outside West Java' : 'West Java';
+
     if (businessScale === 'MIKRO_KECIL') {
-      if (productTier <= 50) {
-        const amt = flyerRates.jabar?.mikroKecil?.p0_50 || 3300000;
-        return {
-          amount: amt,
-          label: `${formatRupiah(amt)},-`,
-          notes: isEn ? '0 - 50 Product Variants (Jawa Barat)' : 'Jumlah Produk 0 - 50 (Wilayah Jawa Barat)',
-          isCustom: false,
-        };
-      } else if (productTier <= 100) {
-        const amt = flyerRates.jabar?.mikroKecil?.p50_100 || 3900000;
-        return {
-          amount: amt,
-          label: `${formatRupiah(amt)},-`,
-          notes: isEn ? '50 - 100 Product Variants (Jawa Barat)' : 'Jumlah Produk 50 - 100 (Wilayah Jawa Barat)',
-          isCustom: false,
-        };
-      } else if (productTier <= 200) {
-        const amt = flyerRates.jabar?.mikroKecil?.p100_200 || 4400000;
-        return {
-          amount: amt,
-          label: `${formatRupiah(amt)},-`,
-          notes: isEn ? '100 - 200 Product Variants (Jawa Barat)' : 'Jumlah Produk 100 - 200 (Wilayah Jawa Barat)',
-          isCustom: false,
-        };
-      } else {
-        const amt = flyerRates.jabar?.mikroKecil?.pOver200 || 4900000;
-        return {
-          amount: amt,
-          label: `${formatRupiah(amt)},-`,
-          notes: isEn ? '> 200 Product Variants (Jawa Barat)' : 'Jumlah Produk > 200 (Wilayah Jawa Barat)',
-          isCustom: false,
-        };
-      }
-    } else if (businessScale === 'MENENGAH') {
-      const amt = flyerRates.jabar?.menengah || 21000000;
+      const tierMap = [
+        { max: 50, amt: regionConfig.mikroKecil.p0_50, label: '0 - 50' },
+        { max: 100, amt: regionConfig.mikroKecil.p50_100, label: '50 - 100' },
+        { max: 200, amt: regionConfig.mikroKecil.p100_200, label: '100 - 200' },
+        { max: Infinity, amt: regionConfig.mikroKecil.pOver200, label: '> 200' },
+      ];
+      const matched = tierMap.find((t) => productTier <= t.max) || tierMap[0];
       return {
-        amount: amt,
-        label: `${formatRupiah(amt)},-`,
+        amount: matched.amt,
+        label: `${formatRupiah(matched.amt)},-`,
         notes: isEn
-          ? 'Medium Enterprise scale across West Java region.'
-          : `Mulai dari ${formatRupiah(amt)},- untuk Usaha Menengah di Jawa Barat.`,
-        isCustom: false,
-      };
-    } else {
-      const amt = flyerRates.jabar?.besar || 30000000;
-      return {
-        amount: amt,
-        label: `${formatRupiah(amt)},-`,
-        notes: isEn
-          ? 'Large Enterprise scale across West Java region.'
-          : `Mulai dari ${formatRupiah(amt)},- untuk Usaha Besar di Jawa Barat.`,
+          ? `${matched.label} Product Variants (${regionNameEn})`
+          : `Jumlah Produk ${matched.label} (${regionNameId})`,
         isCustom: false,
       };
     }
+
+    if (businessScale === 'MENENGAH') {
+      const amt = regionConfig.menengah;
+      return {
+        amount: amt,
+        label: `${formatRupiah(amt)},-`,
+        notes: isEn
+          ? `Medium Enterprise scale across ${regionNameEn} region.`
+          : `Mulai dari ${formatRupiah(amt)},- untuk Usaha Menengah (${regionNameId}).`,
+        isCustom: false,
+      };
+    }
+
+    const amt = regionConfig.besar;
+    return {
+      amount: amt,
+      label: `${formatRupiah(amt)},-`,
+      notes: isEn
+        ? `Large Enterprise scale across ${regionNameEn} region.`
+        : `Mulai dari ${formatRupiah(amt)},- untuk Usaha Besar (${regionNameId}).`,
+      isCustom: false,
+    };
   };
+
+  const activeTierConfig = selectedRegion === 'LUAR_JABAR' ? flyerRates.luarJabar : flyerRates.jabar;
 
   const currentEstimate = getEstimatedFee();
 
@@ -200,7 +190,7 @@ export const PriceCalculatorPage: React.FC = () => {
             </div>
             <div>
               <h4 className="text-xs sm:text-sm font-extrabold text-[#713f12] uppercase tracking-wide">
-                {isEn ? 'ESTIMATION STAGE NOTICE (NOT A FIXED FEE)' : 'PEMBERITAHUAN: SELURUH NOMINAL MASIH TAHAP ESTIMASI (BUKAN BIAYA FIX)'}
+                {isEn ? 'ESTIMATION STAGE NOTICE (NOT A FIXED FEE)' : 'PEMBERITAHUAN: SELURUH NOMINAL MASIH TAHAP ESTIMASI'}
               </h4>
               <p className="text-xs text-neutral-600 mt-0.5 leading-relaxed">
                 {isEn
@@ -210,10 +200,6 @@ export const PriceCalculatorPage: React.FC = () => {
             </div>
           </div>
           <div className="shrink-0 pl-12 sm:pl-0">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black bg-[#FFF7D1] text-[#713f12] border border-[#F5D32F] whitespace-nowrap">
-              <Sparkles className="w-3 h-3 text-amber-600" />
-              {isEn ? 'Official LPH Rate' : 'Diskon Khusus LPH'}
-            </span>
           </div>
         </div>
 
@@ -278,184 +264,212 @@ export const PriceCalculatorPage: React.FC = () => {
 
           {/* Right Column: Interactive Estimation Simulator (Col 7) */}
           <div className="lg:col-span-7 space-y-6">
-            <Card className="bg-white rounded-3xl border border-[#C9A5E8]/40 shadow-xl p-4 sm:p-6 lg:p-8 space-y-5 sm:space-y-6">
-              <div className="border-b border-neutral-100 pb-4">
-                <div className="inline-flex items-center gap-1.5 text-xs font-black text-[#6B18A8] uppercase tracking-wider">
-                  <Calculator className="w-3.5 h-3.5" />
-                  <span>{isEn ? 'Interactive Tariff Simulator' : 'Simulasi Estimasi Interaktif'}</span>
+            <Card className="bg-gradient-to-b from-[#FFFDF7] to-white rounded-3xl border-2 border-[#F5D32F]/75 shadow-xl shadow-amber-950/5 overflow-hidden">
+              <div className="h-1.5 w-full bg-gradient-to-r from-[#4B0D78] via-[#F5D32F] to-[#eab308]" />
+              <div className="p-4 sm:p-6 lg:p-8 space-y-5 sm:space-y-6">
+                <div className="border-b border-[#F5D32F]/30 pb-4">
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF7D1] border border-[#F5D32F] text-[11px] font-black text-[#713f12] uppercase tracking-wider shadow-2xs">
+                    <Calculator className="w-3.5 h-3.5 text-[#b45309]" />
+                    <span>{isEn ? 'Interactive Tariff Simulator' : 'Simulasi Estimasi Interaktif'}</span>
+                  </div>
+                  <h3 className="text-xl sm:text-2xl font-black text-[#292333] mt-2.5">
+                    {isEn ? 'Calculate Estimated Audit Cost' : 'Hitung Estimasi Biaya Berdasarkan Flyer'}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-neutral-600 mt-1">
+                    {isEn
+                      ? 'Select your enterprise location and scale to review the corresponding official rate.'
+                      : 'Pilih wilayah lokasi dan skala usaha Anda untuk melihat estimasi biaya yang sesuai dengan flyer resmi.'}
+                  </p>
                 </div>
-                <h3 className="text-xl sm:text-2xl font-black text-[#292333] mt-1">
-                  {isEn ? 'Calculate Estimated Audit Cost' : 'Hitung Estimasi Biaya Berdasarkan Flyer'}
-                </h3>
-                <p className="text-xs sm:text-sm text-neutral-500 mt-1">
-                  {isEn
-                    ? 'Select your enterprise location and scale to review the corresponding flyer rate.'
-                    : 'Pilih wilayah lokasi dan skala usaha Anda untuk melihat estimasi biaya yang sesuai dengan flyer resmi.'}
-                </p>
-              </div>
 
-              {/* Region Selector */}
-              <div>
-                <label className="block text-xs font-bold text-neutral-700 uppercase tracking-wide mb-2 flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-[#6B18A8]" />
-                  <span>{isEn ? 'Enterprise Location / Region' : 'Wilayah / Lokasi Pelaku Usaha'}</span>
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-2.5">
-                  {[
-                    { id: 'BANDUNG', label: 'Kota Bandung', sub: formatShortMillions(flyerRates.bandung?.mikroKecil || 1820000) },
-                    { id: 'JABAR', label: 'Jawa Barat', sub: formatShortMillions(flyerRates.jabar?.mikroKecil?.p0_50 || 3300000) },
-                    { id: 'INTERNATIONAL', label: 'Luar Indonesia', sub: formatShortMillions(flyerRates.international?.minPrice || 60000000) },
-                  ].map((r) => (
-                    <button
-                      key={r.id}
-                      type="button"
-                      onClick={() => setSelectedRegion(r.id as any)}
-                      className={`p-3 sm:p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between min-h-[56px] sm:min-h-[64px] ${selectedRegion === r.id
-                          ? 'bg-[#6B18A8] text-white border-[#6B18A8] shadow-md shadow-purple-950/20'
-                          : 'bg-[#FAF7FD] text-neutral-700 border-[#C9A5E8]/40 hover:bg-white hover:border-[#6B18A8]'
-                        }`}
-                    >
-                      <span className="font-bold text-xs sm:text-sm">{r.label}</span>
-                      <span className={`text-[11px] font-bold mt-1 ${selectedRegion === r.id ? 'text-[#F5D32F]' : 'text-[#6B18A8]'}`}>
-                        {r.sub}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Business Scale (For Bandung & Jabar) */}
-              {selectedRegion !== 'INTERNATIONAL' && (
+                {/* Region Selector */}
                 <div>
-                  <label className="block text-xs font-bold text-neutral-700 uppercase tracking-wide mb-2 flex items-center gap-1.5">
-                    <Layers className="w-3.5 h-3.5 text-[#6B18A8]" />
-                    <span>{isEn ? 'Business Scale' : 'Skala Usaha'}</span>
+                  <label className="block text-xs font-bold text-[#713f12] uppercase tracking-wide mb-2.5 flex items-center gap-1.5">
+                    <MapPin className="w-3.5 h-3.5 text-[#b45309]" />
+                    <span>{isEn ? 'Enterprise Location / Region' : 'Wilayah / Lokasi Pelaku Usaha'}</span>
                   </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2 sm:gap-2.5">
                     {[
-                      { id: 'MIKRO_KECIL', label: 'Mikro / Kecil', desc: 'UMKM & Industri Kecil' },
-                      { id: 'MENENGAH', label: 'Menengah', desc: 'Industri Menengah' },
-                      { id: 'BESAR', label: 'Besar', desc: 'Korporasi & Pabrik' },
-                    ].map((s) => (
-                      <button
-                        key={s.id}
-                        type="button"
-                        onClick={() => setBusinessScale(s.id as any)}
-                        className={`p-3 sm:p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between min-h-[56px] sm:min-h-[64px] ${businessScale === s.id
-                            ? 'bg-[#6B18A8] text-white border-[#6B18A8] shadow-md shadow-purple-950/20'
-                            : 'bg-[#FAF7FD] text-neutral-700 border-[#C9A5E8]/40 hover:bg-white hover:border-[#6B18A8]'
-                          }`}
-                      >
-                        <span className="font-bold text-xs sm:text-sm">{s.label}</span>
-                        <span className={`text-[10px] font-medium mt-1 ${businessScale === s.id ? 'text-purple-200' : 'text-neutral-500'}`}>
-                          {s.desc}
-                        </span>
-                      </button>
-                    ))}
+                      { id: 'BANDUNG', label: 'Kota Bandung', sub: formatShortMillions(flyerRates.bandung?.mikroKecil || 1820000) },
+                      { id: 'JABAR', label: 'Jawa Barat', sub: formatShortMillions(flyerRates.jabar?.mikroKecil?.p0_50 || 3300000) },
+                      { id: 'LUAR_JABAR', label: 'Luar Jawa Barat', sub: formatShortMillions(flyerRates.luarJabar?.mikroKecil?.p0_50 || 5500000) },
+                      { id: 'INTERNATIONAL', label: 'Luar Indonesia', sub: formatShortMillions(flyerRates.international?.minPrice || 60000000) },
+                    ].map((r) => {
+                      const isSelected = selectedRegion === r.id;
+                      return (
+                        <button
+                          key={r.id}
+                          type="button"
+                          onClick={() => setSelectedRegion(r.id as any)}
+                          className={`p-3 sm:p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between min-h-[60px] sm:min-h-[68px] ${isSelected
+                            ? 'bg-gradient-to-br from-[#FFF7D1] via-[#FEF08A]/75 to-[#FEF9C3] text-[#3B074A] border-2 border-[#D97706] shadow-md shadow-amber-900/10 ring-2 ring-[#F5D32F]/40'
+                            : 'bg-white text-neutral-700 border-[#E5D9F2] hover:border-[#F5D32F] hover:bg-[#FFFBEB]'
+                            }`}
+                        >
+                          <div className="flex items-center justify-between gap-1.5 w-full">
+                            <span className="font-extrabold text-xs sm:text-sm leading-tight">{r.label}</span>
+                            {isSelected && (
+                              <span className="w-2 h-2 rounded-full bg-[#4B0D78] shrink-0" />
+                            )}
+                          </div>
+                          <span className={`text-[11px] font-extrabold mt-1.5 ${isSelected ? 'text-[#92400E]' : 'text-[#6B18A8]'}`}>
+                            {r.sub}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
-              )}
 
-              {/* Product Tier (Only for Jawa Barat + Mikro/Kecil) */}
-              {selectedRegion === 'JABAR' && businessScale === 'MIKRO_KECIL' && (
-                <div>
-                  <label className="block text-xs font-bold text-neutral-700 uppercase tracking-wide mb-2">
-                    {isEn ? 'Number of Product Variants (Jawa Barat Scheme)' : 'Jumlah Varian Produk (Sesuai Skema Jabar di Flyer)'}
-                  </label>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
-                    {[
-                      { tier: 50, label: '0 - 50 Produk', price: formatRupiah(flyerRates.jabar?.mikroKecil?.p0_50 || 3300000) },
-                      { tier: 100, label: '50 - 100 Produk', price: formatRupiah(flyerRates.jabar?.mikroKecil?.p50_100 || 3900000) },
-                      { tier: 200, label: '100 - 200 Produk', price: formatRupiah(flyerRates.jabar?.mikroKecil?.p100_200 || 4400000) },
-                      { tier: 201, label: '> 200 Produk', price: formatRupiah(flyerRates.jabar?.mikroKecil?.pOver200 || 4900000) },
-                    ].map((p) => (
-                      <button
-                        key={p.tier}
-                        type="button"
-                        onClick={() => setProductTier(p.tier)}
-                        className={`p-2.5 sm:p-3 rounded-2xl border text-center transition-all cursor-pointer flex flex-col items-center justify-center min-h-[56px] sm:min-h-[64px] ${productTier === p.tier
-                            ? 'bg-[#6B18A8] text-white border-[#6B18A8] shadow-xs'
-                            : 'bg-neutral-50 text-neutral-700 border-neutral-200 hover:bg-white'
-                          }`}
-                      >
-                        <span className="font-bold text-[11px] sm:text-xs">{p.label}</span>
-                        <span className={`text-[10px] sm:text-[11px] font-extrabold mt-1 ${productTier === p.tier ? 'text-[#F5D32F]' : 'text-[#6B18A8]'}`}>
-                          {p.price}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Result Showcase Card */}
-              <div className="p-5 sm:p-6 rounded-2xl bg-gradient-to-r from-[#FAF7FD] to-purple-50/70 border-2 border-[#C9A5E8]/60 shadow-sm space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#6B18A8]">
-                    {isEn ? 'Estimated Service Rate' : 'Estimasi Tarif Layanan'}
-                  </span>
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-[#FFF7D1] text-[#713f12] border border-[#F5D32F]">
-                    {isEn ? 'Stage: Estimation' : 'Tahap: Estimasi'}
-                  </span>
-                </div>
-
-                <div className="text-2xl sm:text-4xl font-black text-[#6B18A8] font-mono break-words">
-                  {currentEstimate.label}
-                </div>
-
-                <p className="text-xs sm:text-sm text-neutral-600 leading-relaxed font-medium">
-                  {currentEstimate.notes}
-                </p>
-
-                <div className="pt-2 flex flex-wrap items-center gap-2 text-[11px] text-[#4B0D78] font-semibold border-t border-[#C9A5E8]/30">
-                  <Clock className="w-3.5 h-3.5 text-[#6B18A8] shrink-0" />
-                  <span>{isEn ? 'Estimated Duration: 2 Weeks post-payment (Fatwa session 2x / month)' : 'Estimasi Durasi: 2 Minggu setelah pelunasan (Sidang fatwa 2x sebulan)'}</span>
-                </div>
-
-                {selectedRegion === 'INTERNATIONAL' && (
-                  <div className="pt-1">
-                    <span className="inline-block px-3 py-1 rounded-lg bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200">
-                      🌍 Layanan Pemeriksaan Luar Negeri / Internasional
-                    </span>
+                {/* Business Scale (For Bandung, Jabar & Luar Jabar) */}
+                {selectedRegion !== 'INTERNATIONAL' && (
+                  <div>
+                    <label className="block text-xs font-bold text-[#713f12] uppercase tracking-wide mb-2.5 flex items-center gap-1.5">
+                      <Layers className="w-3.5 h-3.5 text-[#b45309]" />
+                      <span>{isEn ? 'Business Scale' : 'Skala Usaha'}</span>
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-2.5">
+                      {[
+                        { id: 'MIKRO_KECIL', label: 'Mikro / Kecil', desc: 'UMKM & Industri Kecil' },
+                        { id: 'MENENGAH', label: 'Menengah', desc: 'Industri Menengah' },
+                        { id: 'BESAR', label: 'Besar', desc: 'Korporasi & Pabrik' },
+                      ].map((s) => {
+                        const isSelected = businessScale === s.id;
+                        return (
+                          <button
+                            key={s.id}
+                            type="button"
+                            onClick={() => setBusinessScale(s.id as any)}
+                            className={`p-3 sm:p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between min-h-[58px] sm:min-h-[64px] ${isSelected
+                              ? 'bg-gradient-to-br from-[#FFF7D1] via-[#FEF08A]/75 to-[#FEF9C3] text-[#3B074A] border-2 border-[#D97706] shadow-md shadow-amber-900/10 ring-2 ring-[#F5D32F]/40'
+                              : 'bg-white text-neutral-700 border-[#E5D9F2] hover:border-[#F5D32F] hover:bg-[#FFFBEB]'
+                              }`}
+                          >
+                            <span className="font-extrabold text-xs sm:text-sm">{s.label}</span>
+                            <span className={`text-[10px] font-semibold mt-1 ${isSelected ? 'text-[#713f12]' : 'text-neutral-500'}`}>
+                              {s.desc}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 )}
-              </div>
 
-              {/* Action Buttons */}
-              <div className="pt-2 flex flex-col sm:flex-row gap-3">
-                <a
-                  href={`https://wa.me/${flyerRates.international?.contactWa || '6282126493700'}?text=${encodeURIComponent(
-                    `Halo Admin LPH UIN SGD Bandung, saya ingin konsultasi pendaftaran sertifikasi halal skema reguler untuk wilayah ${selectedRegion} (${businessScale}). Mohon arahan alur dan persyaratannya.`
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex-1"
-                >
-                  <Button
-                    variant="primary"
-                    fullWidth
-                    className="bg-[#F5D32F] hover:bg-[#eab308] text-[#3B074A] font-extrabold min-h-[48px] py-3 rounded-xl shadow-md flex items-center justify-center gap-2 text-xs sm:text-sm cursor-pointer"
-                  >
-                    <Phone className="w-4 h-4 text-[#3B074A]" />
-                    <span>{isEn ? 'Consult via Official WhatsApp' : 'Konsultasi Sertifikasi (WhatsApp)'}</span>
-                  </Button>
-                </a>
+                {/* Product Tier (For Jawa Barat & Luar Jawa Barat + Mikro/Kecil) */}
+                {(selectedRegion === 'JABAR' || selectedRegion === 'LUAR_JABAR') && businessScale === 'MIKRO_KECIL' && (
+                  <div>
+                    <label className="block text-xs font-bold text-[#713f12] uppercase tracking-wide mb-2.5">
+                      {selectedRegion === 'LUAR_JABAR'
+                        ? (isEn ? 'Number of Product Variants (Outside West Java Scheme)' : 'Jumlah Varian Produk (Skema Luar Jawa Barat)')
+                        : (isEn ? 'Number of Product Variants (Jawa Barat Scheme)' : 'Jumlah Varian Produk (Sesuai Skema Jabar di Flyer)')}
+                    </label>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
+                      {[
+                        { tier: 50, label: '0 - 50 Produk', price: formatRupiah(activeTierConfig?.mikroKecil?.p0_50 || 3300000) },
+                        { tier: 100, label: '50 - 100 Produk', price: formatRupiah(activeTierConfig?.mikroKecil?.p50_100 || 3900000) },
+                        { tier: 200, label: '100 - 200 Produk', price: formatRupiah(activeTierConfig?.mikroKecil?.p100_200 || 4400000) },
+                        { tier: 201, label: '> 200 Produk', price: formatRupiah(activeTierConfig?.mikroKecil?.pOver200 || 4900000) },
+                      ].map((p) => {
+                        const isSelected = productTier === p.tier;
+                        return (
+                          <button
+                            key={p.tier}
+                            type="button"
+                            onClick={() => setProductTier(p.tier)}
+                            className={`p-2.5 sm:p-3 rounded-2xl border text-center transition-all cursor-pointer flex flex-col items-center justify-center min-h-[58px] sm:min-h-[64px] ${isSelected
+                              ? 'bg-gradient-to-br from-[#FFF7D1] via-[#FEF08A]/80 to-[#FEF9C3] text-[#3B074A] border-2 border-[#D97706] shadow-sm ring-2 ring-[#F5D32F]/40'
+                              : 'bg-white text-neutral-700 border-[#E5D9F2] hover:border-[#F5D32F] hover:bg-[#FFFBEB]'
+                              }`}
+                          >
+                            <span className="font-bold text-[11px] sm:text-xs">{p.label}</span>
+                            <span className={`text-[10px] sm:text-[11px] font-extrabold mt-1 ${isSelected ? 'text-[#92400E]' : 'text-[#6B18A8]'}`}>
+                              {p.price}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
 
-                <a
-                  href="https://ptsp.halal.go.id/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex-1"
-                >
-                  <Button
-                    variant="outline"
-                    fullWidth
-                    className="border-neutral-300 text-neutral-700 hover:text-[#6B18A8] font-bold min-h-[48px] py-3 rounded-xl flex items-center justify-center gap-2 text-xs sm:text-sm cursor-pointer hover:bg-neutral-50"
+                {/* Result Showcase Card */}
+                <div className="p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-[#FFFDF2] via-[#FFF7D1]/85 to-[#FEF3C7]/70 border-2 border-[#F5D32F] shadow-sm space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-black uppercase tracking-wider text-[#713f12]">
+                      {isEn ? 'Estimated Service Rate' : 'Estimasi Tarif Layanan'}
+                    </span>
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-[#F5D32F] text-[#3B074A] border border-[#eab308]">
+                      {isEn ? 'Stage: Estimation' : 'Tahap: Estimasi'}
+                    </span>
+                  </div>
+
+                  <div className="text-2xl sm:text-4xl font-black text-[#4B0D78] font-mono break-words">
+                    {currentEstimate.label}
+                  </div>
+
+                  <p className="text-xs sm:text-sm text-[#4B0D78]/85 leading-relaxed font-semibold">
+                    {currentEstimate.notes}
+                  </p>
+
+                  {selectedRegion === 'LUAR_JABAR' && (
+                    <p className="text-[11px] text-[#713f12] bg-white/75 border border-[#F5D32F]/70 rounded-xl px-3 py-2 font-medium">
+                      {isEn
+                        ? 'Note: Outside West Java estimates exclude auditor travel/accommodation if applicable.'
+                        : 'Catatan: Tarif Luar Jawa Barat adalah estimasi awal dan dapat disesuaikan dengan akomodasi/transportasi auditor.'}
+                    </p>
+                  )}
+
+                  <div className="pt-2.5 flex flex-wrap items-center gap-2 text-[11px] text-[#713f12] font-bold border-t border-[#F5D32F]/60">
+                    <Clock className="w-3.5 h-3.5 text-[#b45309] shrink-0" />
+                    <span>{isEn ? 'Estimated Duration: 2 Weeks post-payment (Fatwa session 2x / month)' : 'Estimasi Durasi: 2 Minggu setelah pelunasan (Sidang fatwa 2x sebulan)'}</span>
+                  </div>
+
+                  {selectedRegion === 'INTERNATIONAL' && (
+                    <div className="pt-1">
+                      <span className="inline-block px-3 py-1 rounded-lg bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200">
+                        🌍 Layanan Pemeriksaan Luar Negeri / Internasional
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Action Buttons */}
+                <div className="pt-2 flex flex-col sm:flex-row gap-3">
+                  <a
+                    href={`https://wa.me/${flyerRates.international?.contactWa || '6282126493700'}?text=${encodeURIComponent(
+                      `Halo Admin LPH UIN SGD Bandung, saya ingin konsultasi pendaftaran sertifikasi halal skema reguler untuk wilayah ${selectedRegion} (${businessScale}). Mohon arahan alur dan persyaratannya.`
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-1"
                   >
-                    <span>{isEn ? 'Open SIHALAL Portal' : 'Buka Portal SIHALAL BPJPH'}</span>
-                    <ExternalLink className="w-4 h-4" />
-                  </Button>
-                </a>
+                    <Button
+                      variant="primary"
+                      fullWidth
+                      className="bg-[#F5D32F] hover:bg-[#eab308] text-[#3B074A] font-extrabold min-h-[48px] py-3 rounded-xl shadow-md flex items-center justify-center gap-2 text-xs sm:text-sm cursor-pointer"
+                    >
+                      <Phone className="w-4 h-4 text-[#3B074A]" />
+                      <span>{isEn ? 'Consult via Official WhatsApp' : 'Konsultasi Sertifikasi (WhatsApp)'}</span>
+                    </Button>
+                  </a>
+
+                  <a
+                    href="https://ptsp.halal.go.id/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-1"
+                  >
+                    <Button
+                      variant="outline"
+                      fullWidth
+                      className="border-neutral-300 text-neutral-700 hover:text-[#6B18A8] font-bold min-h-[48px] py-3 rounded-xl flex items-center justify-center gap-2 text-xs sm:text-sm cursor-pointer hover:bg-neutral-50"
+                    >
+                      <span>{isEn ? 'Open SIHALAL Portal' : 'Buka Portal SIHALAL BPJPH'}</span>
+                      <ExternalLink className="w-4 h-4" />
+                    </Button>
+                  </a>
+                </div>
               </div>
             </Card>
           </div>

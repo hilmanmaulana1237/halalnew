@@ -14,16 +14,12 @@ import {
   Calendar,
   MapPin,
   UserCheck,
-  Award,
   ShieldCheck,
   FlaskConical,
   ExternalLink,
   SlidersHorizontal,
-  Building2,
-  Users,
   Sparkles,
   Share2,
-  Clock,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '@/context/LanguageContext';
@@ -31,7 +27,6 @@ import { Spotlight } from '@/components/ui/spotlight';
 import { FocusCards, type FocusCardItem } from '@/components/ui/focus-cards';
 import { YellowDotGrid, YellowHighlight } from '@/components/ui/decorative-shapes';
 import { cn } from '@/lib/utils';
-import { getGalleryStats, type GalleryStatsConfig } from '@/services/galleryStatsService';
 
 export interface GalleryItem extends FocusCardItem {
   auditorLead: string;
@@ -66,11 +61,11 @@ const GALLERY_DATA: GalleryItem[] = [
     date: '22 Oktober 2026',
     location: 'Laboratorium Terpadu Pengujian Halal, Kawasan Kampus Terpadu UIN Sunan Gunung Djati Bandung',
     description: 'Pengujian laboratorium presisi tinggi menggunakan analisis DNA untuk mendeteksi kandungan babi pada produk olahan daging, bumbu, dan cangkang kapsul.',
-    auditorLead: 'Dr. Tri Cahyanto, M.Si & Tim Analis Biologi Molekuler Terakreditasi KAN',
+    auditorLead: 'Dr. Tri Cahyanto, M.Si & Tim Analis Laboratorium Halal Resmi',
     facility: 'Gedung Laboratorium Terpadu Pengujian Halal UIN Sunan Gunung Djati Bandung',
-    standard: 'Akreditasi KAN Laboratorium Pengujian Resmi No. LP-1542-IDN',
+    standard: 'Standar Mutu Laboratorium Pengujian Halal Resmi',
     fullStory: 'Sebagai bagian dari tahapan saintifik penentuan kehalalan, sampel produk pangan dan farmasi yang memiliki risiko kritis diuji di fasilitas laboratorium biosains. Ekstraksi DNA dilakukan secara duplikat dengan limit of detection mencapai 0.01% DNA babi, menjamin hasil akuntabel sebelum dibawa ke Sidang Fatwa MUI.',
-    tags: ['Uji Kandungan Babi', 'Deteksi DNA', 'Laboratorium Halal', 'Akreditasi KAN'],
+    tags: ['Uji Kandungan Babi', 'Deteksi DNA', 'Laboratorium Halal', 'Terstandar Nasional'],
   },
   {
     id: 3,
@@ -156,11 +151,11 @@ const GALLERY_DATA: GalleryItem[] = [
     date: '14 November 2026',
     location: 'Laboratorium Kalibrasi dan Penjaminan Mutu UIN SGD',
     description: 'Pemeriksaan berkala penjaminan mutu laboratorium uji halal dan kalibrasi peralatan presisi tinggi untuk menjamin akurasi hasil pengujian.',
-    auditorLead: 'Asesor Utama Komite Akreditasi Nasional (KAN)',
+    auditorLead: 'Tim Asesor Penjaminan Mutu Laboratorium Nasional',
     facility: 'Unit Penjaminan Mutu Laboratorium Terpadu UIN SGD',
-    standard: 'Standar Akreditasi Laboratorium Pengujian Mutu KAN',
+    standard: 'Standar Mutu Laboratorium Pengujian Resmi',
     fullStory: 'Pemeriksaan berkala ini memastikan bahwa seluruh peralatan instrumentasi di LPH UIN SGD terkalibrasi dengan baik dan memenuhi standar akurasi pengujian yang ketat.',
-    tags: ['Akreditasi KAN', 'Standar Mutu', 'Uji Laboratorium', 'Laboratorium Halal'],
+    tags: ['Audit Mutu Lab', 'Standar Mutu', 'Uji Laboratorium', 'Laboratorium Halal'],
   },
   {
     id: 9,
@@ -348,21 +343,6 @@ export const GalleryPage: React.FC = () => {
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [selectedItem, setSelectedItem] = useState<GalleryItem | null>(null);
 
-  // Dynamic gallery statistics synchronized with Admin Panel
-  const [statsConfig, setStatsConfig] = useState<GalleryStatsConfig>(getGalleryStats());
-
-  React.useEffect(() => {
-    const handleStatsUpdate = () => {
-      setStatsConfig(getGalleryStats());
-    };
-    window.addEventListener('lph-gallery-stats-updated', handleStatsUpdate);
-    window.addEventListener('storage', handleStatsUpdate);
-    return () => {
-      window.removeEventListener('lph-gallery-stats-updated', handleStatsUpdate);
-      window.removeEventListener('storage', handleStatsUpdate);
-    };
-  }, []);
-
   // Filtered gallery items based on category tabs and search keyword
   const filteredItems = useMemo(() => {
     return galleryItems.filter((item) => {
@@ -459,39 +439,6 @@ export const GalleryPage: React.FC = () => {
                 ? 'Visual documentation of on-site industrial audits, accredited laboratory scientific testing, halal slaughterer & supervisor training, and strategic institutional collaborations by LPH UIN Sunan Gunung Djati Bandung.'
                 : 'Dokumentasi visual rangkaian audit kehalalan fasilitas industri, pengujian saintifik di laboratorium terakreditasi resmi, bimbingan teknis penyelia halal & JULEHA, serta kemitraan strategis LPH UIN Sunan Gunung Djati Bandung.'}
             </p>
-          </div>
-
-          {/* Key Metric Highlights using HeroUI Card (Synchronized with Flyer & Admin Panel) */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-12">
-            {statsConfig.items.map((stat, idx) => {
-              const getIcon = (type: string) => {
-                switch (type) {
-                  case 'award':
-                    return <Award className="w-5 h-5 text-[#F5D32F]" />;
-                  case 'building':
-                    return <Building2 className="w-5 h-5 text-[#C9A5E8]" />;
-                  case 'clock':
-                    return <Clock className="w-5 h-5 text-[#F5D32F]" />;
-                  case 'users':
-                  default:
-                    return <Users className="w-5 h-5 text-[#C9A5E8]" />;
-                }
-              };
-              return (
-                <Card
-                  key={stat.id || idx}
-                  className="bg-white/5 border border-white/10 backdrop-blur-md rounded-2xl p-4 sm:p-5 text-white hover:bg-white/10 transition-colors"
-                >
-                  <div className="flex items-center gap-2 mb-2">
-                    <div className="p-2 rounded-xl bg-white/10 shrink-0">{getIcon(stat.icon)}</div>
-                    <span className="text-xl sm:text-2xl font-black text-white">{stat.value}</span>
-                  </div>
-                  <p className="text-xs text-purple-200/90 font-medium leading-snug">
-                    {isEn ? stat.labelEn : stat.labelId}
-                  </p>
-                </Card>
-              );
-            })}
           </div>
         </div>
       </section>

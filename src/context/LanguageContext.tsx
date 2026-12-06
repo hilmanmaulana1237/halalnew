@@ -18,7 +18,7 @@ export const translations: Translations = {
   nav_research: { id: 'Riset & Lab', en: 'Research & Lab' },
   nav_contact: { id: 'Kontak', en: 'Contact' },
   nav_calc_fee: { id: 'Hitung Tarif Halal', en: 'Calculate Halal Fee' },
-  nav_accreditation_badge: { id: 'Resmi BPJPH No. LPH-018-ID', en: 'Official BPJPH No. LPH-018-ID' },
+  nav_accreditation_badge: { id: 'Terakreditasi Utama BPJPH', en: 'Official BPJPH Accredited' },
 
   // Mega Menu Profile
   menu_about_title: { id: 'Tentang Kami', en: 'About Us' },
@@ -28,7 +28,10 @@ export const translations: Translations = {
   menu_structure_title: { id: 'Struktur Organisasi', en: 'Organizational Structure' },
   menu_structure_desc: { id: 'Dewan pimpinan, auditor ahli, penyelia halal, dan tenaga laboratorium.', en: 'Executive board, certified auditors, halal supervisors, and laboratory team.' },
   menu_legality_title: { id: 'Legalitas & Akreditasi', en: 'Legality & Accreditation' },
-  menu_legality_desc: { id: 'Regulasi resmi BPJPH No. LPH-018-ID dan pengakuan akreditasi resmi KAN.', en: 'Official BPJPH No. LPH-018-ID regulation and official KAN accreditation.' },
+  menu_legality_desc: {
+    id: 'Terakreditasi resmi BPJPH Kemenag RI untuk pemeriksaan produk makanan & minuman.',
+    en: 'Officially accredited by BPJPH Ministry of Religious Affairs for food and beverage inspection.',
+  },
 
   // Mega Menu Services
   menu_audit_title: { id: 'Pemeriksaan Halal LPH', en: 'LPH Halal Inspection' },
@@ -70,13 +73,13 @@ export const translations: Translations = {
   metric_certs_label: { id: 'SERTIFIKAT HALAL TERBIT', en: 'HALAL CERTIFICATES ISSUED' },
   metric_certs_desc: { id: 'Diterbitkan resmi bagi pelaku usaha mikro, kecil, hingga korporasi multinasional.', en: 'Officially issued for micro, small enterprises up to multinational corporations.' },
 
-  metric_auditors_label: { id: 'TIM AUDITOR AHLI', en: 'LEAD AUDITOR TEAM' },
-  metric_auditors_change: { id: 'Tersertifikasi', en: 'Certified' },
-  metric_auditors_desc: { id: 'Lead auditor halal dan penyelia halal berlisensi resmi BPJPH & MUI di seluruh Indonesia.', en: 'Certified lead halal auditors and supervisors licensed by BPJPH & MUI across Indonesia.' },
+  metric_auditors_label: { id: 'TIM AUDITOR HALAL', en: 'HALAL AUDITOR TEAM' },
+  metric_auditors_change: { id: 'Tersertifikasi BPJPH', en: 'BPJPH Certified' },
+  metric_auditors_desc: { id: '13 Auditor Halal berlisensi resmi sesuai SK Akreditasi LPH Utama BPJPH lingkup Makanan & Minuman.', en: '13 officially licensed Halal Auditors per BPJPH Main LPH Decree for Food & Beverage scope.' },
 
-  metric_lab_label: { id: 'STANDAR LABORATORIUM', en: 'LABORATORY STANDARD' },
-  metric_lab_change: { id: 'Akreditasi KAN', en: 'KAN Accredited' },
-  metric_lab_desc: { id: 'Pengujian laboratorium presisi: Deteksi kandungan babi, kadar alkohol, & kehalalan gelatin.', en: 'High-precision testing: Pork derivative detection, alcohol content, & gelatin.' },
+  metric_lab_label: { id: 'FASILITAS LABORATORIUM', en: 'LABORATORY FACILITY' },
+  metric_lab_change: { id: 'Terstandar Nasional', en: 'Official Standard' },
+  metric_lab_desc: { id: 'Pengujian laboratorium terpercaya untuk deteksi kandungan babi, kadar alkohol, & kehalalan gelatin.', en: 'Trusted laboratory testing for pork derivative detection, alcohol content, & gelatin.' },
 
   // Chatbot
   chatbot_title: { id: 'Asisten AI LPH UIN SGD', en: 'LPH UIN SGD AI Assistant' },
@@ -147,7 +150,7 @@ export const translations: Translations = {
   footer_faq: { id: 'Pusat Bantuan (FAQ)', en: 'Help Center (FAQ)' },
   footer_office_phone: { id: 'Telepon Kantor', en: 'Office Phone' },
   footer_office_hours: { id: 'Jam Operasional Layanan', en: 'Service Operating Hours' },
-  footer_accreditation: { id: 'Terakreditasi BPJPH Kemenag RI', en: 'BPJPH Ministry of Religious Affairs Accredited' },
+  footer_accreditation: { id: 'Akreditasi Utama BPJPH Kemenag RI', en: 'BPJPH Official Main LPH Accredited' },
 };
 
 interface LanguageContextType {

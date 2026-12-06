@@ -1,198 +1,16 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Button, Card, Input, Skeleton, Pagination } from '@heroui/react';
-import { Newspaper, Calendar, ArrowRight, Search } from 'lucide-react';
+import { Newspaper, Calendar, ArrowRight, Sparkles, Calculator, HelpCircle, RotateCcw } from 'lucide-react';
 import { api, formatDate } from '@/services/api';
 import { useLanguage } from '@/context/LanguageContext';
 import type { NewsItem } from '@/types';
 import { SparklesCore } from '@/components/ui/sparkles';
-
-const INITIAL_NEWS: NewsItem[] = [
-  {
-    id: 1,
-    title: 'Akselerasi Audit Sertifikasi Halal: LPH UIN SGD Perluas Jangkauan Industri Jawa Barat',
-    slug: 'akselerasi-sertifikasi-halal-uin-sgd',
-    excerpt:
-      'LPH UIN Sunan Gunung Djati terus memperkuat kapasitas audit kehalalan produk dan penerapan Sistem Jaminan Produk Halal (SJPH).',
-    content:
-      'LPH UIN Sunan Gunung Djati Bandung menggelar bimbingan teknis akbar persiapan audit halal reguler dan verifikasi bahan kritis bagi pelaku usaha di Jawa Barat...',
-    category: 'KEGIATAN',
-    status: 'PUBLISHED',
-    author: 'Humas LPH UIN SGD',
-    image: '/assets/images/img_011.jpg',
-    eventDate: '2026-11-10',
-    eventLocation: 'Aula Utama LPH UIN SGD Bandung',
-    createdAt: '2026-11-04T08:00:00Z',
-    updatedAt: '2026-11-04T08:00:00Z',
-  },
-  {
-    id: 2,
-    title: 'Kerjasama Internasional: Ekosistem Halalsphere University Menuju Kancah Global',
-    slug: 'kerjasama-internasional-halalsphere-university',
-    excerpt:
-      'Rektor UIN SGD menegaskan kesiapan lab halal terpadu untuk pengujian sampel dan pengakuan standar sertifikasi internasional.',
-    content:
-      'Dalam upaya memperluas jejaring global, UIN Sunan Gunung Djati Bandung menjalin kemitraan strategis dengan berbagai lembaga riset halal mancanegara...',
-    category: 'ACARA',
-    status: 'PUBLISHED',
-    author: 'Tim Riset IJHR',
-    image: '/assets/images/img_012.jpg',
-    eventDate: '2026-11-15',
-    eventLocation: 'Auditorium Utama UIN SGD',
-    createdAt: '2026-11-03T10:00:00Z',
-    updatedAt: '2026-11-03T10:00:00Z',
-  },
-  {
-    id: 3,
-    title: 'Kewajiban Sertifikasi Halal Bertahap bagi Pelaku Usaha Makanan dan Minuman',
-    slug: 'kewajiban-sertifikasi-halal-bertahap',
-    excerpt:
-      'Pemberlakuan penahapan kewajiban bersertifikat halal sesuai regulasi UU No. 33 Tahun 2014 dan Perpu No. 2 Tahun 2022.',
-    content:
-      'Kementerian Agama melalui BPJPH terus mengingatkan para pelaku usaha makanan dan minuman untuk segera mengurus sertifikasi halal sebelum batas akhir yang ditentukan...',
-    category: 'AGENDA',
-    status: 'PUBLISHED',
-    author: 'Badan Pengawas Halal',
-    image: '/assets/images/img_013.jpg',
-    createdAt: '2026-11-02T14:30:00Z',
-    updatedAt: '2026-11-02T14:30:00Z',
-  },
-  {
-    id: 4,
-    title: 'Fatwa Standar Kehalalan Produk Rekayasa Genetika (GMO) dan Mikroba Rekombinan',
-    slug: 'fatwa-standar-kehalalan-rekayasa-genetika',
-    excerpt:
-      'Pedoman penetapan kehalalan bahan hasil fermentasi mikroba rekombinan dan bahan bioteknologi pangan modern.',
-    content:
-      'Komisi Fatwa MUI bersama para pakar bioteknologi menetapkan standar fikih ilmiah terkait penggunaan enzim dan ragi hasil rekayasa genetika...',
-    category: 'AGENDA',
-    status: 'PUBLISHED',
-    author: 'Pakar Sains Halal',
-    image: '/assets/images/img_014.jpg',
-    createdAt: '2026-11-01T09:15:00Z',
-    updatedAt: '2026-11-01T09:15:00Z',
-  },
-  {
-    id: 5,
-    title: 'Workshop Standarisasi Laboratorium Pengujian Halal Terpadu',
-    slug: 'workshop-standarisasi-laboratorium-halal',
-    excerpt:
-      'Pelatihan mendalam metode pengujian laboratorium presisi deteksi cemaran alkohol dan profil asam lemak bersama praktisi ahli.',
-    content:
-      'Laboratorium Uji Halal UIN SGD menyelenggarakan workshop penguatan kalibrasi dan validasi instrumen pengujian kehalalan bahan pangan...',
-    category: 'KEGIATAN',
-    status: 'PUBLISHED',
-    author: 'Laboratorium Halal SGD',
-    image: '/assets/images/uin_sgd/uin_14.webp',
-    createdAt: '2026-10-28T09:00:00Z',
-    updatedAt: '2026-10-28T09:00:00Z',
-  },
-  {
-    id: 6,
-    title: 'Sosialisasi Sertifikasi Halal Reguler Bagi Pelaku UMKM Binaan Se-Jawa Barat',
-    slug: 'sosialisasi-sertifikasi-halal-reguler-umkm',
-    excerpt:
-      'Panduan teknis penyusunan manual SJPH dan kelengkapan dokumen persyaratan sertifikasi halal melalui portal SiHalal.',
-    content:
-      'Ratusan pelaku usaha binaan di Jawa Barat mengikuti sosialisasi tatap muka intensif mengenai kriteria sistem jaminan produk halal...',
-    category: 'ACARA',
-    status: 'PUBLISHED',
-    author: 'Humas LPH UIN SGD',
-    image: '/assets/images/uin_sgd/uin_15.webp',
-    createdAt: '2026-10-25T11:20:00Z',
-    updatedAt: '2026-10-25T11:20:00Z',
-  },
-  {
-    id: 7,
-    title: 'Pelatihan Kompetensi Calon Auditor Halal Angkatan VI LPH UIN SGD',
-    slug: 'pelatihan-kompetensi-calon-auditor-halal-vi',
-    excerpt:
-      'Program intensif peningkatan kapasitas calon auditor halal mencakup audit kepatuhan syariah dan verifikasi ketertelusuran bahan.',
-    content:
-      'Sebanyak 35 peserta dari berbagai disiplin ilmu pangan, kimia, dan biologi mengikuti diklat kompetensi auditor halal profesional...',
-    category: 'AGENDA',
-    status: 'PUBLISHED',
-    author: 'Divisi Diklat Auditor',
-    image: '/assets/images/uin_sgd/uin_16.webp',
-    createdAt: '2026-10-20T08:30:00Z',
-    updatedAt: '2026-10-20T08:30:00Z',
-  },
-  {
-    id: 8,
-    title: 'Pengujian Akurat Deteksi Kandungan Babi pada Produk Olahan Daging',
-    slug: 'pengujian-akurat-deteksi-kandungan-babi',
-    excerpt:
-      'Pemeriksaan ilmiah pembuktian batas deteksi kehalalan produk pangan beku olahan komersial di laboratorium riset terakreditasi.',
-    content:
-      'Tim penguji laboratorium LPH UIN SGD berhasil menerapkan metode deteksi cepat kandungan babi pada produk pangan olahan...',
-    category: 'KEGIATAN',
-    status: 'PUBLISHED',
-    author: 'Tim Peneliti Hayati',
-    image: '/assets/images/img_015.jpg',
-    createdAt: '2026-10-15T13:45:00Z',
-    updatedAt: '2026-10-15T13:45:00Z',
-  },
-  {
-    id: 9,
-    title: 'Simposium Nasional Penerapan Fikih Halal dan Rekayasa Enzim Pangan Modern',
-    slug: 'simposium-nasional-fikih-halal-enzim-modern',
-    excerpt:
-      'Diskusi lintas disiplin mempertemukan ulama fikih dan pakar bioteknologi dalam menentukan ketetapan hukum bahan penolong industri.',
-    content:
-      'Simposium ini merumuskan batasan kaidah istihalah dan istihlak dalam produksi pangan berbasis fermentasi modern...',
-    category: 'ACARA',
-    status: 'PUBLISHED',
-    author: 'Komite Syariah & Riset',
-    image: '/assets/images/img_011.jpg',
-    createdAt: '2026-10-10T10:15:00Z',
-    updatedAt: '2026-10-10T10:15:00Z',
-  },
-  {
-    id: 10,
-    title: 'Kunjungan Edukasi Industri dan Pendampingan Pengisian Akun SiHalal BPJPH',
-    slug: 'kunjungan-edukasi-industri-pendampingan-sihalal',
-    excerpt:
-      'Layanan jemput bola tim LPH untuk memfasilitasi verifikasi berkas dan registrasi audit pelaku industri farmasi dan kosmetik.',
-    content:
-      'Tim auditor LPH UIN SGD mengunjungi kawasan industri manufaktur guna memberikan asistensi pemenuhan manual SJPH secara langsung...',
-    category: 'AGENDA',
-    status: 'PUBLISHED',
-    author: 'Divisi Pelayanan Publik',
-    image: '/assets/images/img_012.jpg',
-    createdAt: '2026-10-05T09:20:00Z',
-    updatedAt: '2026-10-05T09:20:00Z',
-  },
-  {
-    id: 11,
-    title: 'Penerbitan Edisi Terbaru Indonesian Journal of Halal Research (IJHR) Vol. 6',
-    slug: 'penerbitan-edisi-ijhr-vol-6',
-    excerpt:
-      'Jurnal bereputasi internasional memuat riset terkini mengenai autentikasi gelatin, sertifikasi halal lintas negara, dan fikih sains.',
-    content:
-      'IJHR terus membuktikan komitmen keilmuan UIN SGD dalam menyumbangkan publikasi rujukan bagi ekosistem riset halal dunia...',
-    category: 'KEGIATAN',
-    status: 'PUBLISHED',
-    author: 'Dewan Redaksi IJHR',
-    image: '/assets/images/img_013.jpg',
-    createdAt: '2026-09-30T14:00:00Z',
-    updatedAt: '2026-09-30T14:00:00Z',
-  },
-  {
-    id: 12,
-    title: 'Konsolidasi Tim Auditor Halal Dalam Menghadapi Penahapan Wajib Halal 2026',
-    slug: 'konsolidasi-tim-auditor-halal-penahapan-2026',
-    excerpt:
-      'Penyelarasan SOP pemeriksaan kehalalan produk obat bebas, suplemen, dan kosmetik menyongsong tenggat waktu nasional.',
-    content:
-      'Pertemuan koordinasi berkala ini memastikan seluruh auditor memiliki kesamaan persepsi instrumen audit dan integritas standar...',
-    category: 'ACARA',
-    status: 'PUBLISHED',
-    author: 'Pimpinan Teknis LPH',
-    image: '/assets/images/img_014.jpg',
-    createdAt: '2026-09-25T15:30:00Z',
-    updatedAt: '2026-09-25T15:30:00Z',
-  },
-];
+import {
+  getPublishedNews,
+  getStoredNewsList,
+  NEWS_UPDATED_EVENT,
+} from '@/services/newsService';
 
 const ITEMS_PER_PAGE = 6;
 
@@ -200,18 +18,14 @@ export const NewsListPage: React.FC = () => {
   const { language } = useLanguage();
   const isEn = language === 'en';
   const [searchParams, setSearchParams] = useSearchParams();
-  const [news, setNews] = useState<NewsItem[]>(() => {
-    try {
-      const raw = localStorage.getItem('lph_news_list');
-      if (raw) return JSON.parse(raw);
-    } catch {}
-    return INITIAL_NEWS;
-  });
+  const [news, setNews] = useState<NewsItem[]>(() => getStoredNewsList([]));
   const [loading, setLoading] = useState(false);
   const [currentPage, setCurrentPage] = useState<number>(1);
 
   const category = searchParams.get('category') || 'ALL';
   const query = searchParams.get('q') || '';
+
+  const publishedNews = useMemo(() => getPublishedNews(news), [news]);
 
   // Dynamic Categories from LocalStorage and active items
   const categoriesList = useMemo(() => {
@@ -225,15 +39,19 @@ export const NewsListPage: React.FC = () => {
         }
       }
     } catch {}
-    news.forEach((item) => {
+    publishedNews.forEach((item) => {
       if (item.category && !cats.includes(item.category)) {
         cats.push(item.category);
       }
     });
     return Array.from(new Set(cats));
-  }, [news]);
+  }, [publishedNews]);
 
   useEffect(() => {
+    const syncLocalNews = () => setNews(getStoredNewsList([]));
+    window.addEventListener(NEWS_UPDATED_EVENT, syncLocalNews);
+    window.addEventListener('storage', syncLocalNews);
+
     const fetchNews = async () => {
       setLoading(true);
       try {
@@ -243,7 +61,7 @@ export const NewsListPage: React.FC = () => {
             q: query || undefined,
           },
         });
-        if (res.data?.success && res.data.data.length > 0) {
+        if (res.data?.success && Array.isArray(res.data.data)) {
           setNews(res.data.data);
         }
       } catch {
@@ -253,6 +71,11 @@ export const NewsListPage: React.FC = () => {
       }
     };
     fetchNews();
+
+    return () => {
+      window.removeEventListener(NEWS_UPDATED_EVENT, syncLocalNews);
+      window.removeEventListener('storage', syncLocalNews);
+    };
   }, [category, query]);
 
   // Reset page when filter or search changes
@@ -296,14 +119,11 @@ export const NewsListPage: React.FC = () => {
   };
 
   // Filtered and paginated news
-  const filteredNews = news.filter((item) => {
+  const filteredNews = publishedNews.filter((item) => {
     const matchesCategory = category === 'ALL' || item.category === category;
     const q = query.toLowerCase();
     const matchesQuery =
       !query ||
-      item.title.toLowerCase().includes(query.toLowerCase()) ||
-      (item.excerpt && item.excerpt.toLowerCase().includes(query.toLowerCase())) ||
-      (item.author && item.author.toLowerCase().includes(query.toLowerCase()));
       item.title.toLowerCase().includes(q) ||
       (item.titleEn && item.titleEn.toLowerCase().includes(q)) ||
       (item.excerpt && item.excerpt.toLowerCase().includes(q)) ||
@@ -432,17 +252,57 @@ export const NewsListPage: React.FC = () => {
             ))}
           </div>
         ) : filteredNews.length === 0 ? (
-          <div className="text-center py-16 bg-white rounded-2xl border border-neutral-200/80 p-8 space-y-3">
-            <Newspaper className="w-12 h-12 text-neutral-300 mx-auto" />
-            <h3 className="text-base font-bold text-neutral-800">
-              {isEn ? 'No articles found' : 'Tidak ada berita ditemukan'}
-            </h3>
-            <p className="text-xs text-neutral-500 max-w-sm mx-auto">
-              {isEn
-                ? 'Try searching with different keywords or switch the category filter.'
-                : 'Coba gunakan kata kunci pencarian lain atau pilih kategori berbeda.'}
-            </p>
-          </div>
+          publishedNews.length === 0 ? (
+            <Card className="rounded-3xl border border-[#C9A5E8]/40 bg-gradient-to-br from-white via-[#FAF7FD] to-[#FFFDF5] p-8 sm:p-12 text-center space-y-5 shadow-sm">
+              <div className="w-14 h-14 rounded-2xl bg-[#FFF7D1] border border-[#F5D32F] text-[#6B18A8] flex items-center justify-center mx-auto shadow-xs">
+                <Sparkles className="w-6 h-6" />
+              </div>
+              <div className="space-y-2 max-w-lg mx-auto">
+                <h3 className="text-xl sm:text-2xl font-black text-[#1a0726]">
+                  {isEn ? 'No Articles & News Published Yet' : 'Belum Ada Berita & Artikel yang Diterbitkan'}
+                </h3>
+                <p className="text-xs sm:text-sm text-neutral-600 leading-relaxed">
+                  {isEn
+                    ? 'Latest news, activity reports, and halal regulatory articles from LPH UIN Sunan Gunung Djati Bandung will appear here once published.'
+                    : 'Berita kegiatan, artikel edukasi, dan pembaruan regulasi dari LPH UIN Sunan Gunung Djati Bandung akan tampil otomatis di halaman ini setelah diterbitkan oleh admin.'}
+                </p>
+              </div>
+              <div className="flex flex-wrap justify-center gap-3 pt-2">
+                <Link to="/layanan/kalkulator">
+                  <Button variant="primary" className="bg-[#6B18A8] hover:bg-[#58138a] text-white text-xs font-bold px-5 py-2.5 rounded-xl cursor-pointer">
+                    <Calculator className="w-4 h-4 mr-1.5 text-[#F5D32F]" />
+                    {isEn ? 'Halal Fee Calculator' : 'Kalkulator Tarif Halal'}
+                  </Button>
+                </Link>
+                <Link to="/layanan/qna">
+                  <Button variant="outline" className="border-[#C9A5E8] text-[#6B18A8] text-xs font-bold px-5 py-2.5 rounded-xl cursor-pointer">
+                    <HelpCircle className="w-4 h-4 mr-1.5" />
+                    {isEn ? 'Halal FAQ' : 'Tanya Jawab (FAQ)'}
+                  </Button>
+                </Link>
+              </div>
+            </Card>
+          ) : (
+            <div className="text-center py-16 bg-white rounded-3xl border border-neutral-200/80 p-8 space-y-4 shadow-xs">
+              <Newspaper className="w-12 h-12 text-neutral-300 mx-auto" />
+              <h3 className="text-base font-bold text-neutral-800">
+                {isEn ? 'No matching articles found' : 'Tidak ada berita yang cocok'}
+              </h3>
+              <p className="text-xs text-neutral-500 max-w-sm mx-auto">
+                {isEn
+                  ? 'Try searching with different keywords or reset the category filter.'
+                  : 'Coba gunakan kata kunci pencarian lain atau tampilkan semua kategori berita.'}
+              </p>
+              <Button
+                variant="outline"
+                onPress={() => setSearchParams({})}
+                className="border-[#C9A5E8] text-[#6B18A8] text-xs font-bold px-4 py-2 rounded-xl cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5 mr-1.5" />
+                {isEn ? 'Reset Filter' : 'Tampilkan Semua Berita'}
+              </Button>
+            </div>
+          )
         ) : (
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">

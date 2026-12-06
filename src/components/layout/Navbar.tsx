@@ -127,10 +127,10 @@ export const Navbar: React.FC = () => {
                           icon={<ShieldCheck className="w-4 h-4" />}
                           title={language === 'en' ? 'Accreditation & Legality' : 'Akreditasi & Legalitas Resmi'}
                           description={language === 'en'
-                            ? 'Official BPJPH decree No. LPH-018-ID and KAN accreditation recognition.'
-                            : 'Regulasi resmi BPJPH No. LPH-018-ID dan pengakuan akreditasi resmi KAN.'}
+                            ? 'Officially accredited by BPJPH (UTAMA qualification) for food and beverage halal inspection.'
+                            : 'Lembaga Pemeriksa Halal resmi terakreditasi BPJPH untuk produk makanan & minuman.'}
                           to="/tentang"
-                          badge="LPH-018-ID"
+                          badge={language === 'en' ? 'UTAMA Accredited' : 'Akreditasi Utama'}
                           badgeVariant="purple"
                           onClick={() => setActiveDropdown(null)}
                         />
@@ -153,11 +153,11 @@ export const Navbar: React.FC = () => {
                       <FeaturedPreviewCard
                         image="/assets/images/certificate.png"
                         title={language === 'en' ? 'Official LPH Accreditation' : 'Sertifikat Akreditasi LPH'}
-                        badge={language === 'en' ? 'BPJPH Certified' : 'Resmi BPJPH'}
+                        badge={language === 'en' ? 'Valid until 2028' : 'Berlaku s.d. 2028'}
                         badgeVariant="sky"
                         description={language === 'en'
-                          ? 'National benchmark Halal Inspection Agency under UIN Sunan Gunung Djati Bandung.'
-                          : 'Lembaga Pemeriksa Halal rujukan nasional di bawah naungan UIN Sunan Gunung Djati Bandung.'}
+                          ? 'Official Halal Inspection Agency accredited by BPJPH for national & international food and beverages.'
+                          : 'Lembaga Pemeriksa Halal resmi terakreditasi Utama untuk produk makanan & minuman nasional maupun internasional.'}
                         to="/tentang"
                         actionText={language === 'en' ? 'Learn Institutional Profile' : 'Pelajari Profil Lembaga'}
                         onClick={() => setActiveDropdown(null)}
@@ -232,8 +232,8 @@ export const Navbar: React.FC = () => {
                           icon={<FlaskConical className="w-4 h-4" />}
                           title={language === 'en' ? 'Integrated Halal Lab' : 'Laboratorium Halal Terpadu'}
                           description={language === 'en'
-                            ? 'Accredited testing for porcine DNA detection, ethanol residuals, and gelatin analysis.'
-                            : 'Uji saintifik deteksi kandungan babi, kadar alkohol, dan analisis gelatin terakreditasi KAN.'}
+                            ? 'Accurate laboratory testing for pork derivatives, alcohol content, and gelatin verification.'
+                            : 'Uji laboratorium terpercaya untuk deteksi kandungan babi, kadar alkohol, dan kehalalan gelatin.'}
                           href="https://halal.uinsgd.ac.id/laboratorium-pengujian-halal/"
                           badge={language === 'en' ? 'Accredited' : 'Terakreditasi'}
                           badgeVariant="purple"

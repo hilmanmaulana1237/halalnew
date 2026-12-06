@@ -105,6 +105,8 @@ export interface SatisfactionSurvey {
 export interface Complaint {
   id: number;
   ticketCode: string;
+  customerCode?: string;
+  companyName?: string;
   name: string;
   contact: string;
   contactType: 'EMAIL' | 'WHATSAPP' | string;

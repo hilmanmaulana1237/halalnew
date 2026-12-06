@@ -24,6 +24,16 @@ export interface FlyerRatesConfig {
     menengah: number;
     besar: number;
   };
+  luarJabar: {
+    mikroKecil: {
+      p0_50: number;
+      p50_100: number;
+      p100_200: number;
+      pOver200: number;
+    };
+    menengah: number;
+    besar: number;
+  };
   international: {
     minPrice: number;
     contactWa: string;
@@ -45,6 +55,16 @@ export const DEFAULT_FLYER_RATES: FlyerRatesConfig = {
     },
     menengah: 21000000,
     besar: 30000000,
+  },
+  luarJabar: {
+    mikroKecil: {
+      p0_50: 5500000,
+      p50_100: 6500000,
+      p100_200: 7500000,
+      pOver200: 8500000,
+    },
+    menengah: 26500000,
+    besar: 38000000,
   },
   international: {
     minPrice: 60000000,
@@ -70,6 +90,14 @@ export const getFlyerRates = (): FlyerRatesConfig => {
           mikroKecil: {
             ...DEFAULT_FLYER_RATES.jabar.mikroKecil,
             ...(parsed.jabar?.mikroKecil || {}),
+          },
+        },
+        luarJabar: {
+          ...DEFAULT_FLYER_RATES.luarJabar,
+          ...(parsed.luarJabar || {}),
+          mikroKecil: {
+            ...DEFAULT_FLYER_RATES.luarJabar.mikroKecil,
+            ...(parsed.luarJabar?.mikroKecil || {}),
           },
         },
         international: {

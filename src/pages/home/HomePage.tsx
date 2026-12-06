@@ -31,7 +31,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { HeroVideoBanner } from '@/components/ui/hero-video-banner';
 import { MetricCard } from '@/components/ui/metric-card';
 import { BentoGrid, BentoGridItem } from '@/components/ui/bento-grid';
-import { InfiniteMovingCards } from '@/components/ui/infinite-moving-cards';
+import { LogoLoop, type LogoLoopItem } from '@/components/ui/LogoLoop';
 import { Spotlight } from '@/components/ui/spotlight';
 import { SectionHeader } from '@/components/ui/section-header';
 import { BackgroundGradient } from '@/components/ui/background-gradient';
@@ -42,14 +42,119 @@ import { CardContainer, CardBody, CardItem } from '@/components/ui/3d-card';
 import { useLanguage } from '@/context/LanguageContext';
 import { OrganicWave, LiquidDripWave, YellowDotGrid, YellowHighlight, OrganicBlob } from '@/components/ui/decorative-shapes';
 import { getDirectors, getUinServices, DIRECTORS, type Director } from '@/data/directorsData';
+import {
+  getHomeAchievements,
+  HOME_ACHIEVEMENTS_UPDATED_EVENT,
+  type HomeAchievementIcon,
+  type HomeAchievementsConfig,
+} from '@/services/homeStatsService';
+import { api } from '@/services/api';
+import {
+  getPublishedNews,
+  getStoredNewsList,
+  NEWS_UPDATED_EVENT,
+} from '@/services/newsService';
+import type { NewsItem } from '@/types';
 
-const PARTNER_ITEMS = [
-  { name: 'Kementerian Agama RI & BPJPH', image: '/assets/images/uin_sgd/uin_18.webp', alt: 'Kemenag RI BPJPH' },
-  { name: 'Komite Akreditasi Nasional (KAN)', image: '/assets/images/uin_sgd/uin_23.webp', alt: 'KAN' },
-  { name: 'Majelis Ulama Indonesia (MUI)', image: '/assets/images/uin_sgd/uin_21.webp', alt: 'MUI' },
-  { name: 'UIN Sunan Gunung Djati Bandung', image: '/assets/images/uin_sgd/uin_20.webp', alt: 'UIN SGD Bandung' },
-  { name: 'Lembaga Pemeriksa Halal Resmi', image: '/assets/images/uin_sgd/uin_19.webp', alt: 'LPH' },
-  { name: 'Badan Penyelenggara Jaminan Produk Halal', image: '/assets/images/uin_sgd/uin_18.webp', alt: 'BPJPH Kemenag' },
+const ACHIEVEMENT_ICONS: Record<HomeAchievementIcon, React.ReactNode> = {
+  award: <Award className="w-5 h-5" />,
+  fileCheck: <FileCheck className="w-5 h-5" />,
+  users: <Users className="w-5 h-5" />,
+  flask: <FlaskConical className="w-5 h-5" />,
+};
+
+const PARTNER_LOGO_ROWS: [LogoLoopItem[], LogoLoopItem[]] = [
+  [
+    {
+      title: 'Halal Indonesia (BPJPH)',
+      ariaLabel: 'Halal Indonesia BPJPH',
+      node: (
+        <img
+          src="/assets/images/uin_sgd/uin_18.webp"
+          alt="Halal Indonesia"
+          className="h-14 w-auto object-contain [filter:brightness(0)_saturate(100%)_invert(14%)_sepia(68%)_saturate(3614%)_hue-rotate(271deg)_brightness(82%)_contrast(104%)]"
+          draggable={false}
+        />
+      ),
+    },
+    {
+      title: 'Kementerian Agama RI & BPJPH',
+      ariaLabel: 'BPJPH Kementerian Agama RI',
+      node: (
+        <div className="inline-flex items-center gap-3 px-4 py-2 rounded-2xl bg-[#25032E] shadow-sm">
+          <img
+            src="/assets/images/uin_sgd/uin_19.webp"
+            alt="BPJPH Kementerian Agama RI"
+            className="h-11 w-auto object-contain"
+            draggable={false}
+          />
+        </div>
+      ),
+    },
+    {
+      src: '/assets/images/uin_sgd/uin_20.webp',
+      alt: 'UIN Sunan Gunung Djati Bandung & BLU Speed',
+      title: 'UIN Sunan Gunung Djati Bandung',
+    },
+    {
+      title: 'Lembaga Pemeriksa Halal UIN SGD',
+      ariaLabel: 'Lembaga Pemeriksa Halal UIN Sunan Gunung Djati Bandung',
+      node: (
+        <img
+          src="/assets/images/uin_sgd/logo_lph_official_purple.webp"
+          alt="LPH UIN SGD Bandung"
+          className="h-14 w-auto object-contain rounded-xl shadow-xs"
+          draggable={false}
+        />
+      ),
+    },
+  ],
+  [
+    {
+      src: '/assets/images/uin_sgd/uin_21.webp',
+      alt: 'Indonesian Journal of Halal Research',
+      title: 'Indonesian Journal of Halal Research',
+    },
+    {
+      title: 'Pusat Kajian Halal (Halal Center UIN SGD)',
+      ariaLabel: 'Halal Center UIN Sunan Gunung Djati Bandung',
+      node: (
+        <img
+          src="/assets/images/uin_sgd/logo_halal_center_uin.webp"
+          alt="Halal Center UIN SGD Bandung"
+          className="h-14 w-auto object-contain rounded-xl shadow-xs"
+          draggable={false}
+        />
+      ),
+    },
+    {
+      title: 'Akademi JULEHA UIN SGD',
+      ariaLabel: 'Akademi Juleha UIN SGD',
+      node: (
+        <div className="inline-flex items-center gap-3 px-4 py-2 rounded-2xl bg-[#1a0726] shadow-sm">
+          <img
+            src="/assets/images/uin_sgd/uin_23.webp"
+            alt="Akademi JULEHA UIN SGD"
+            className="h-11 w-auto object-contain"
+            draggable={false}
+          />
+        </div>
+      ),
+    },
+    {
+      title: 'Pemeriksaan Halal Terakreditasi Utama BPJPH',
+      ariaLabel: 'Pemeriksaan Halal Terakreditasi Utama BPJPH',
+      node: (
+        <div className="inline-flex items-center gap-2.5 text-[#1e1b4b]">
+          <ShieldCheck className="w-8 h-8 text-[#6B18A8] shrink-0" />
+          <div className="text-left leading-tight">
+            <span className="block text-sm font-black tracking-tight">Akreditasi Utama BPJPH</span>
+            <span className="block text-[11px] font-bold text-[#6B18A8] uppercase tracking-wider">Makanan &amp; Minuman · Nasional &amp; Global</span>
+          </div>
+        </div>
+      ),
+    },
+  ],
 ];
 
 export const HomePage: React.FC = () => {
@@ -58,6 +163,61 @@ export const HomePage: React.FC = () => {
   const directors = getDirectors(isEn);
   const uinServices = getUinServices(isEn);
   const [activeTab, setActiveTab] = useState<string>('artikel');
+  const [homeAchievements, setHomeAchievements] = useState<HomeAchievementsConfig>(getHomeAchievements());
+  const [publishedNews, setPublishedNews] = useState<NewsItem[]>(() =>
+    getPublishedNews(getStoredNewsList([]))
+  );
+
+  useEffect(() => {
+    const syncAchievements = () => setHomeAchievements(getHomeAchievements());
+    window.addEventListener(HOME_ACHIEVEMENTS_UPDATED_EVENT, syncAchievements);
+    window.addEventListener('storage', syncAchievements);
+    return () => {
+      window.removeEventListener(HOME_ACHIEVEMENTS_UPDATED_EVENT, syncAchievements);
+      window.removeEventListener('storage', syncAchievements);
+    };
+  }, []);
+
+  useEffect(() => {
+    const syncLocalNews = () => {
+      setPublishedNews(getPublishedNews(getStoredNewsList([])));
+    };
+    window.addEventListener(NEWS_UPDATED_EVENT, syncLocalNews);
+    window.addEventListener('storage', syncLocalNews);
+
+    const fetchLatestNews = async () => {
+      try {
+        const res = await api.get('/news');
+        if (res.data?.success && Array.isArray(res.data.data)) {
+          setPublishedNews(getPublishedNews(res.data.data));
+        }
+      } catch {
+        // Offline / localStorage fallback already initialized
+      }
+    };
+    fetchLatestNews();
+
+    return () => {
+      window.removeEventListener(NEWS_UPDATED_EVENT, syncLocalNews);
+      window.removeEventListener('storage', syncLocalNews);
+    };
+  }, []);
+
+  const tabFilteredNews = React.useMemo(() => {
+    const categoryGroups: Record<string, string[]> = {
+      uin_berita: ['KEGIATAN', 'ACARA', 'AGENDA'],
+      jurnal: ['JURNAL', 'RISET', 'PUBLIKASI'],
+      pelatihan: ['PELATIHAN', 'BIMTEK', 'EDUKASI'],
+      fatwa: ['REGULASI', 'FATWA', 'BPJPH'],
+    };
+    if (activeTab === 'artikel') {
+      return publishedNews.slice(0, 3);
+    }
+    const allowed = categoryGroups[activeTab] || [];
+    return publishedNews
+      .filter((item) => allowed.includes((item.category || '').toUpperCase()))
+      .slice(0, 3);
+  }, [publishedNews, activeTab]);
 
   const officeLocation = {
     title: isEn
@@ -80,54 +240,25 @@ export const HomePage: React.FC = () => {
       {/* 1. HERO BANNER WITH VIDEO & SEARCH CARD (Aceternity UI Rebuild) */}
       <HeroVideoBanner />
 
-      {/* 2. STATS SECTION (Untitled UI Metric Cards Row with Yellow Accents) */}
+      {/* 2. STATS SECTION (Dynamic Achievements synced from Admin Panel) */}
       <section className="relative z-30 w-full pt-6 pb-14 sm:pb-20 bg-gradient-to-b from-white via-[#FAF7FD]/80 to-white overflow-hidden">
         <YellowDotGrid rows={3} cols={6} className="absolute -top-4 right-12 opacity-30 pointer-events-none hidden md:grid" />
         <div className="relative max-w-[1440px] xl:max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-10">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            <MetricCard
-              label={t('metric_exp_label')}
-              value="8+"
-              numberTarget={8}
-              suffix="+"
-              change={t('metric_exp_change')}
-              isPositive={true}
-              accentColor="purple"
-              description={t('metric_exp_desc')}
-              icon={<Award className="w-5 h-5" />}
-            />
-            <MetricCard
-              label={t('metric_certs_label')}
-              value="1.000+"
-              numberTarget={1000}
-              suffix="+"
-              change="+28% YoY"
-              isPositive={true}
-              accentColor="purple"
-              description={t('metric_certs_desc')}
-              icon={<FileCheck className="w-5 h-5" />}
-            />
-            <MetricCard
-              label={t('metric_auditors_label')}
-              value="100+"
-              numberTarget={100}
-              suffix="+"
-              change={t('metric_auditors_change')}
-              isPositive={true}
-              accentColor="purple"
-              description={t('metric_auditors_desc')}
-              icon={<Users className="w-5 h-5" />}
-            />
-            <MetricCard
-              label={t('metric_lab_label')}
-              value="Standar KAN"
-              suffix=""
-              change={t('metric_lab_change')}
-              isPositive={true}
-              accentColor="purple"
-              description={t('metric_lab_desc')}
-              icon={<FlaskConical className="w-5 h-5" />}
-            />
+            {homeAchievements.items.map((item) => (
+              <MetricCard
+                key={item.id}
+                label={isEn ? item.labelEn : item.labelId}
+                value={isEn ? item.valueEn || item.value : item.value}
+                numberTarget={item.numberTarget && item.numberTarget > 0 ? item.numberTarget : undefined}
+                suffix={item.suffix}
+                change={isEn ? item.changeEn : item.changeId}
+                isPositive={true}
+                accentColor="purple"
+                description={isEn ? item.descEn : item.descId}
+                icon={ACHIEVEMENT_ICONS[item.icon] || <Award className="w-5 h-5" />}
+              />
+            ))}
           </div>
         </div>
       </section>
@@ -145,10 +276,9 @@ export const HomePage: React.FC = () => {
                 <div className="relative rounded-2xl overflow-hidden bg-white p-3 border border-[#C9A5E8]/30">
                   <img
                     src="/assets/images/certificate.png"
-                    alt="Sertifikat Akreditasi LPH UIN SGD"
+                    alt="Sertifikat Akreditasi LPH UIN Sunan Gunung Djati Bandung"
                     className="w-full max-h-[460px] object-contain rounded-xl"
                   />
-
                 </div>
               </BackgroundGradient>
             </div>
@@ -169,8 +299,8 @@ export const HomePage: React.FC = () => {
 
               <p className="text-base sm:text-lg text-[#756D7C] leading-relaxed font-normal">
                 {isEn
-                  ? 'Halal Inspection Agency (LPH) UIN Sunan Gunung Djati Bandung is committed to becoming a leading institution in developing national and global halal ecosystems. Accredited by BPJPH Ministry of Religious Affairs, we uphold strict audit standards, precision scientific laboratory testing, and premium services for all business enterprises.'
-                  : 'Lembaga Pemeriksa Halal (LPH) UIN Sunan Gunung Djati Bandung berkomitmen untuk menjadi lembaga terdepan dalam pengembangan ekosistem halal nasional dan global. Terakreditasi resmi BPJPH Kementerian Agama RI, kami senantiasa menjaga standar mutu pemeriksaan, pengujian laboratorium saintifik presisi, dan pelayanan prima bagi seluruh pelaku usaha.'}
+                  ? 'Halal Inspection Agency (LPH) UIN Sunan Gunung Djati Bandung is officially accredited with UTAMA qualification by BPJPH Ministry of Religious Affairs to inspect and test food and beverage products across Indonesia and internationally.'
+                  : 'Lembaga Pemeriksa Halal (LPH) UIN Sunan Gunung Djati Bandung telah terakreditasi resmi dengan kualifikasi Utama oleh BPJPH Kementerian Agama RI untuk melayani pemeriksaan dan pengujian produk makanan serta minuman di tingkat nasional maupun internasional.'}
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
@@ -251,11 +381,11 @@ export const HomePage: React.FC = () => {
               className="rounded-3xl border border-[#C9A5E8]/40 bg-white overflow-hidden shadow-lg shadow-purple-950/5 hover:shadow-xl hover:border-[#6B18A8]/60 transition-all flex flex-col justify-between"
             >
               <div>
-                <div className="relative h-64 overflow-hidden">
+                <div className="relative h-64 sm:h-72 overflow-hidden">
                   <img
-                    src="/assets/images/pemeriksaaan-kehalalan-produk.jpg"
+                    src="/assets/images/layanan-pemeriksaan-halal.jpg"
                     alt="Pemeriksaan Kehalalan Produk"
-                    className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
+                    className="w-full h-full object-cover object-[50%_25%] hover:scale-105 transition-transform duration-500"
                   />
                   <div className="absolute top-4 left-4">
                     <span className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#6B18A8] text-white shadow-md">
@@ -294,11 +424,11 @@ export const HomePage: React.FC = () => {
               className="rounded-3xl border border-[#F5D32F]/50 bg-white overflow-hidden shadow-lg shadow-purple-950/5 hover:shadow-xl hover:border-[#F5D32F] transition-all flex flex-col justify-between"
             >
               <div>
-                <div className="relative h-64 overflow-hidden">
+                <div className="relative h-64 sm:h-72 overflow-hidden">
                   <img
-                    src="/assets/images/uji-laboratorium.jpg"
+                    src="/assets/images/layanan-lab-terpadu.jpg"
                     alt="Laboratorium Pengujian Halal Terpadu"
-                    className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
+                    className="w-full h-full object-cover object-[50%_25%] hover:scale-105 transition-transform duration-500"
                   />
                   <div className="absolute top-4 left-4">
                     <span className="px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-[#F5D32F] text-[#3B074A] shadow-md">
@@ -780,7 +910,7 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 7. NEWS & UPDATE SECTION (Subtle Gradient Background) */}
+      {/* 7. NEWS & UPDATE SECTION (Dynamic CMS + Graceful Empty State) */}
       <section className="py-24 bg-gradient-to-b from-white via-[#FAF7FD]/70 to-[#FAF7FD]" id="berita">
         <div className="max-w-[1440px] xl:max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-10">
           <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
@@ -792,399 +922,320 @@ export const HomePage: React.FC = () => {
                 {isEn ? 'LPH UIN Sunan Gunung Djati Updates' : 'Seputar LPH UIN Sunan Gunung Djati'}
               </h2>
             </div>
-            <Link to="/berita" className="text-sm font-bold text-[#6b1282] hover:underline flex items-center gap-1">
-              {isEn ? 'View All News' : 'Lihat Selengkapnya'} <ArrowRight className="w-4 h-4" />
-            </Link>
+            {publishedNews.length > 0 && (
+              <Link to="/berita" className="text-sm font-bold text-[#6b1282] hover:underline flex items-center gap-1">
+                {isEn ? 'View All News' : 'Lihat Selengkapnya'} <ArrowRight className="w-4 h-4" />
+              </Link>
+            )}
           </div>
 
-          {/* Category Tabs using HeroUI Tabs */}
-          <div className="mb-8 overflow-x-auto max-w-full pb-2 -mx-4 px-4 sm:mx-0 sm:px-0">
-            <Tabs
-              selectedKey={activeTab}
-              onSelectionChange={(key) => setActiveTab(key as string)}
-              className="w-full min-w-max sm:min-w-0"
-            >
-              <Tabs.ListContainer>
-                <Tabs.List aria-label={isEn ? "Article Categories" : "Kategori Artikel"} className="flex-nowrap whitespace-nowrap gap-1">
-                  <Tabs.Tab
-                    id="artikel"
-                    className="data-[selected=true]:bg-[#6b1282] data-[selected=true]:text-white text-neutral-700 hover:text-[#6b1282] px-4 py-2 rounded-full font-semibold transition-all"
-                  >
-                    {isEn ? 'Key Articles & Regulations' : 'Artikel & Regulasi Utama'}
-                  </Tabs.Tab>
-                  <Tabs.Tab
-                    id="uin_berita"
-                    className="data-[selected=true]:bg-[#6b1282] data-[selected=true]:text-white text-neutral-700 hover:text-[#6b1282] px-4 py-2 rounded-full font-semibold transition-all"
-                  >
-                    {isEn ? 'LPH News & Activities' : 'Berita & Kegiatan LPH'}
-                  </Tabs.Tab>
-                  <Tabs.Tab
-                    id="jurnal"
-                    className="data-[selected=true]:bg-[#6b1282] data-[selected=true]:text-white text-neutral-700 hover:text-[#6b1282] px-4 py-2 rounded-full font-semibold transition-all"
-                  >
-                    {isEn ? 'Journal & Research (IJHR)' : 'Jurnal & Riset (IJHR)'}
-                  </Tabs.Tab>
-                  <Tabs.Tab
-                    id="pelatihan"
-                    className="data-[selected=true]:bg-[#6b1282] data-[selected=true]:text-white text-neutral-700 hover:text-[#6b1282] px-4 py-2 rounded-full font-semibold transition-all"
-                  >
-                    {isEn ? 'Training & Competence' : 'Pelatihan & Kompetensi'}
-                  </Tabs.Tab>
-                  <Tabs.Tab
-                    id="fatwa"
-                    className="data-[selected=true]:bg-[#6b1282] data-[selected=true]:text-white text-neutral-700 hover:text-[#6b1282] px-4 py-2 rounded-full font-semibold transition-all"
-                  >
-                    {isEn ? 'Fatwa & BPJPH Regulations' : 'Fatwa & Regulasi BPJPH'}
-                  </Tabs.Tab>
-                </Tabs.List>
-              </Tabs.ListContainer>
-            </Tabs>
-          </div>
+          {publishedNews.length === 0 ? (
+            /* Empty State when no articles have been published yet */
+            <div className="space-y-6">
+              <Card className="rounded-3xl border border-[#C9A5E8]/45 bg-gradient-to-br from-white via-[#FAF7FD] to-[#FFFDF4] p-7 sm:p-10 shadow-sm">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                  <div className="flex items-start gap-4 sm:gap-5 max-w-2xl">
+                    <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#FFF7D1] border border-[#F5D32F] text-[#713f12] flex items-center justify-center shrink-0 shadow-xs">
+                      <Newspaper className="w-6 h-6 text-[#6B18A8]" />
+                    </div>
+                    <div className="space-y-2">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#FFF7D1] text-[#713f12] border border-[#F5D32F]">
+                        <Sparkles className="w-3 h-3 text-[#eab308]" />
+                        {isEn ? 'Publication Portal Ready' : 'Portal Publikasi Segera Hadir'}
+                      </span>
+                      <h3 className="text-xl sm:text-2xl font-black text-[#1b183a] leading-snug">
+                        {isEn
+                          ? 'No Articles & Regulations Published Yet'
+                          : 'Belum Ada Artikel & Regulasi yang Diterbitkan'}
+                      </h3>
+                      <p className="text-xs sm:text-sm text-[#756D7C] leading-relaxed">
+                        {isEn
+                          ? 'Articles, activity highlights, halal laboratory research, and regulatory updates from LPH UIN Sunan Gunung Djati Bandung will automatically appear here once published by our editorial team.'
+                          : 'Artikel edukasi, berita kegiatan, riset laboratorium halal, dan pembaruan regulasi terbaru dari LPH UIN Sunan Gunung Djati Bandung akan tampil otomatis di sini setelah diterbitkan melalui panel admin.'}
+                      </p>
+                    </div>
+                  </div>
 
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeTab}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.25, ease: 'easeInOut' }}
-            >
-              {/* Tab 1: Artikel */}
-              {activeTab === 'artikel' && (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                  {[
-                    {
-                      img: '/assets/images/news_thumb_1.jpg',
-                      cat: isEn ? 'COSMETICS & HEALTH' : 'KOSMETIK & KESEHATAN',
-                      catColor: 'text-[#6b1282]',
-                      title: isEn
-                        ? 'The Dangers of Hydroquinone in Cosmetics and Halal Critical Points'
-                        : 'Bahaya Hidrokuinon dalam Kosmetik dan Titik Kritis Kehalalan',
-                      desc: isEn
-                        ? 'Hydroquinone is a common active compound in skin brightening products subject to stringent health safety and halal compliance.'
-                        : 'Hidrokuinon adalah senyawa kimia yang umum digunakan dalam produk pencerah kulit dan memiliki regulasi ketat dalam aspek keamanan dan kehalalan.',
-                      link: '/berita/akselerasi-sertifikasi-halal-uin-sgd',
-                    },
-                    {
-                      img: '/assets/images/news_thumb_2.jpg',
-                      cat: isEn ? 'PACKAGING & LOGISTICS' : 'KEMASAN & LOGISTIK',
-                      catColor: 'text-[#0284c7]',
-                      title: isEn
-                        ? 'Understanding the Vital Role of Migration Testing on Food Packaging'
-                        : 'Kenali Pentingnya Pengujian Migrasi pada Kemasan Pangan',
-                      desc: isEn
-                        ? 'Migration testing verifies that hazardous substances do not transfer to food materials according to food safety and halal standards.'
-                        : 'Pengujian migrasi pada kemasan pangan menjamin zat berbahaya tidak berpindah ke bahan konsumsi sesuai standar keamanan pangan dan syariat halal.',
-                      link: '/berita/kerjasama-internasional-halalsphere-university',
-                    },
-                    {
-                      img: '/assets/images/news_thumb_3.jpg',
-                      cat: isEn ? 'HEALTH REGULATION' : 'REGULASI KESEHATAN',
-                      catColor: 'text-[#6b1282]',
-                      title: isEn
-                        ? 'Regulatory Insight! Health Ministry Decree No. 2/2023 & Halal Alignment'
-                        : 'Kulik Regulasi! Permenkes No.2 Tahun 2023 & Keselarasan SJPH',
-                      desc: isEn
-                        ? 'Comprehensive overview of environmental health quality standards and hygienic processing aligned with the Halal Assurance System (SJPH).'
-                        : 'Kupas tuntas standar baku mutu kesehatan lingkungan dan persyaratan pengolahan higienis yang sejalan dengan Sistem Jaminan Produk Halal (SJPH).',
-                      link: '/berita/kewajiban-sertifikasi-halal-bertahap',
-                    },
-                  ].map((article, i) => (
-                    <motion.div
-                      key={i}
-                      whileHover={{ y: -6 }}
-                      transition={{ duration: 0.25 }}
-                      className="rounded-3xl border border-neutral-200/80 bg-white overflow-hidden shadow-sm hover:shadow-xl transition-all flex flex-col justify-between"
+                  <div className="flex flex-wrap items-center gap-3 shrink-0">
+                    <Link to="/layanan/qna">
+                      <Button
+                        variant="primary"
+                        className="bg-[#6B18A8] hover:bg-[#58138a] text-white font-bold text-xs sm:text-sm px-5 py-2.5 rounded-xl shadow-sm cursor-pointer"
+                      >
+                        <HelpCircle className="w-4 h-4 mr-1.5 text-[#F5D32F]" />
+                        {isEn ? 'Read Halal FAQ' : 'Lihat Tanya Jawab (FAQ)'}
+                      </Button>
+                    </Link>
+                    <a
+                      href="https://wa.me/6282126493700?text=Halo%20Admin%20LPH%20UIN%20SGD%20Bandung%2C%20saya%20ingin%20bertanya%20seputar%20informasi%20dan%20layanan%20sertifikasi%20halal."
+                      target="_blank"
+                      rel="noopener noreferrer"
                     >
-                      <img src={article.img} alt={article.title} className="w-full h-48 object-cover" />
-                      <div className="p-6">
-                        <span className={`text-[11px] font-black uppercase tracking-wider ${article.catColor}`}>
-                          {article.cat}
-                        </span>
-                        <h3 className="font-extrabold text-lg text-neutral-900 mt-2 mb-2 line-clamp-2">
-                          {article.title}
-                        </h3>
-                        <p className="text-xs text-neutral-500 line-clamp-3 leading-relaxed mb-4">
-                          {article.desc}
-                        </p>
-                        <Link to={article.link} className="text-xs font-bold text-[#6b1282] hover:underline flex items-center gap-1">
-                          {isEn ? 'Read Now' : 'Baca Sekarang'} <ArrowRight className="w-3.5 h-3.5" />
-                        </Link>
-                      </div>
-                    </motion.div>
-                  ))}
+                      <Button
+                        variant="outline"
+                        className="border-[#C9A5E8] bg-white text-[#6B18A8] hover:bg-[#FAF7FD] font-bold text-xs sm:text-sm px-5 py-2.5 rounded-xl cursor-pointer"
+                      >
+                        <Phone className="w-4 h-4 mr-1.5" />
+                        {isEn ? 'Ask via WhatsApp' : 'Tanya via WhatsApp'}
+                      </Button>
+                    </a>
+                  </div>
                 </div>
-              )}
+              </Card>
 
-              {/* Tab 2: Berita */}
-              {activeTab === 'uin_berita' && (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                  {[
-                    {
-                      img: '/assets/images/uin_sgd/uin_14.webp',
-                      cat: 'LPH UIN SGD',
-                      title: isEn
-                        ? 'UIN SGD Bandung Strengthens Halal Audit Standards and National Coordination'
-                        : 'UIN SGD Bandung Perkuat Standar Audit Halal dan Rakornas LPH',
-                      desc: isEn
-                        ? 'LPH UIN SGD consistently enhances auditor competencies to accelerate national industrial certification.'
-                        : 'LPH UIN SGD konsisten meningkatkan mutu dan kompetensi auditor halal untuk akselerasi sertifikasi industri nasional.',
-                      link: '/berita/akselerasi-sertifikasi-halal-uin-sgd',
-                    },
-                    {
-                      img: '/assets/images/uin_sgd/uin_15.webp',
-                      cat: 'AKREDITASI LPH',
-                      title: isEn
-                        ? 'LPH UIN Sunan Gunung Djati Achieves BPJPH Prime Accreditation'
-                        : 'LPH UIN Sunan Gunung Djati Raih Peringkat Akreditasi Utama BPJPH',
-                      desc: isEn
-                        ? 'Official BPJPH accreditation recognizing high professional integrity in auditing food, pharmaceuticals, and consumer goods.'
-                        : 'Pencapaian akreditasi resmi BPJPH Kemenag RI dalam penyelenggaraan audit kehalalan produk pangan, obat, dan barang gunaan secara profesional.',
-                      link: '/berita/kerjasama-internasional-halalsphere-university',
-                    },
-                    {
-                      img: '/assets/images/uin_sgd/uin_16.webp',
-                      cat: isEn ? 'LEGALITY GUIDE' : 'PANDUAN REGULER',
-                      title: isEn
-                        ? 'Complete Guide to Regular SIHALAL Registration & SJPH Manual'
-                        : 'Panduan Lengkap Pengajuan Sertifikasi Halal Reguler via SiHalal',
-                      desc: isEn
-                        ? 'Step-by-step guidance on risk-based NIB issuance and SiHalal raw material input selecting LPH-018-ID UIN SGD.'
-                        : 'Langkah mudah pembuatan NIB berbasis risiko dan pengisian data bahan baku di portal SiHalal dengan memilih LPH UIN SGD.',
-                      link: '/berita/kewajiban-sertifikasi-halal-bertahap',
-                    },
-                  ].map((article, i) => (
-                    <motion.div
-                      key={i}
-                      whileHover={{ y: -6 }}
-                      transition={{ duration: 0.25 }}
-                      className="rounded-3xl border border-neutral-200/80 bg-white overflow-hidden shadow-sm hover:shadow-xl transition-all"
-                    >
-                      <img src={article.img} alt={article.title} className="w-full h-48 object-cover" />
-                      <div className="p-6">
-                        <span className="text-[11px] font-black text-[#6b1282] uppercase tracking-wider">
-                          {article.cat}
-                        </span>
-                        <h3 className="font-extrabold text-lg text-neutral-900 mt-2 mb-2 line-clamp-2">
-                          {article.title}
-                        </h3>
-                        <p className="text-xs text-neutral-500 line-clamp-3 leading-relaxed mb-4">
-                          {article.desc}
-                        </p>
-                        <Link to={article.link} className="text-xs font-bold text-[#6b1282] hover:underline flex items-center gap-1">
-                          {isEn ? 'Read Now' : 'Baca Sekarang'} <ArrowRight className="w-3.5 h-3.5" />
-                        </Link>
+              {/* 3 Evergreen Quick-Access Resources so visitors always have useful guidance */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <Card className="rounded-3xl border border-[#C9A5E8]/35 bg-white p-6 shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-4">
+                  <div className="space-y-2.5">
+                    <div className="w-10 h-10 rounded-xl bg-[#FFF7D1] border border-[#F5D32F]/70 text-[#713f12] flex items-center justify-center">
+                      <Calculator className="w-5 h-5" />
+                    </div>
+                    <h4 className="font-extrabold text-base text-[#292333]">
+                      {isEn ? 'Halal Certification Fee Simulation' : 'Simulasi Estimasi Tarif Halal'}
+                    </h4>
+                    <p className="text-xs text-[#756D7C] leading-relaxed">
+                      {isEn
+                        ? 'Estimate regular certification fees by location, business scale, and product variant count.'
+                        : 'Hitung perkiraan biaya sertifikasi halal jalur reguler sesuai wilayah lokasi dan skala usaha Anda.'}
+                    </p>
+                  </div>
+                  <Link to="/layanan/kalkulator" className="text-xs font-bold text-[#6B18A8] hover:underline inline-flex items-center gap-1">
+                    {isEn ? 'Open Calculator' : 'Buka Kalkulator Tarif'} <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </Card>
+
+                <Card className="rounded-3xl border border-[#C9A5E8]/35 bg-white p-6 shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-4">
+                  <div className="space-y-2.5">
+                    <div className="w-10 h-10 rounded-xl bg-[#F5EDFB] border border-[#C9A5E8]/60 text-[#6B18A8] flex items-center justify-center">
+                      <BookOpen className="w-5 h-5" />
+                    </div>
+                    <h4 className="font-extrabold text-base text-[#292333]">
+                      {isEn ? 'Indonesian Journal of Halal Research (IJHR)' : 'Jurnal Riset Halal (IJHR)'}
+                    </h4>
+                    <p className="text-xs text-[#756D7C] leading-relaxed">
+                      {isEn
+                        ? 'Explore peer-reviewed halal science publications and laboratory research from UIN SGD Bandung.'
+                        : 'Akses publikasi ilmiah berkala dan hasil riset kehalalan produk dari peneliti UIN Sunan Gunung Djati Bandung.'}
+                    </p>
+                  </div>
+                  <a
+                    href="https://journal.uinsgd.ac.id/index.php/ijhr"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs font-bold text-[#6B18A8] hover:underline inline-flex items-center gap-1"
+                  >
+                    {isEn ? 'Visit IJHR Portal' : 'Kunjungi Portal IJHR'} <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </Card>
+
+                <Card className="rounded-3xl border border-[#C9A5E8]/35 bg-white p-6 shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-4">
+                  <div className="space-y-2.5">
+                    <div className="w-10 h-10 rounded-xl bg-[#F5EDFB] border border-[#C9A5E8]/60 text-[#6B18A8] flex items-center justify-center">
+                      <ShieldCheck className="w-5 h-5" />
+                    </div>
+                    <h4 className="font-extrabold text-base text-[#292333]">
+                      {isEn ? 'Official BPJPH SIHALAL Portal' : 'Portal Pendaftaran SIHALAL BPJPH'}
+                    </h4>
+                    <p className="text-xs text-[#756D7C] leading-relaxed">
+                      {isEn
+                        ? 'Submit your online halal certification application and select LPH UIN Sunan Gunung Djati Bandung.'
+                        : 'Ajukan sertifikasi halal secara resmi melalui ptsp.halal.go.id dengan memilih LPH UIN Sunan Gunung Djati Bandung.'}
+                    </p>
+                  </div>
+                  <a
+                    href="https://ptsp.halal.go.id/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs font-bold text-[#6B18A8] hover:underline inline-flex items-center gap-1"
+                  >
+                    {isEn ? 'Open SIHALAL' : 'Buka Portal SIHALAL'} <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </Card>
+              </div>
+            </div>
+          ) : (
+            <>
+              {/* Category Tabs using HeroUI Tabs */}
+              <div className="mb-8 overflow-x-auto max-w-full pb-2 -mx-4 px-4 sm:mx-0 sm:px-0">
+                <Tabs
+                  selectedKey={activeTab}
+                  onSelectionChange={(key) => setActiveTab(key as string)}
+                  className="w-full min-w-max sm:min-w-0"
+                >
+                  <Tabs.ListContainer>
+                    <Tabs.List aria-label={isEn ? "Article Categories" : "Kategori Artikel"} className="flex-nowrap whitespace-nowrap gap-1">
+                      <Tabs.Tab
+                        id="artikel"
+                        className="data-[selected=true]:bg-[#6b1282] data-[selected=true]:text-white text-neutral-700 hover:text-[#6b1282] px-4 py-2 rounded-full font-semibold transition-all cursor-pointer"
+                      >
+                        {isEn ? 'Latest Articles & Regulations' : 'Artikel & Regulasi Terbaru'}
+                      </Tabs.Tab>
+                      <Tabs.Tab
+                        id="uin_berita"
+                        className="data-[selected=true]:bg-[#6b1282] data-[selected=true]:text-white text-neutral-700 hover:text-[#6b1282] px-4 py-2 rounded-full font-semibold transition-all cursor-pointer"
+                      >
+                        {isEn ? 'LPH News & Activities' : 'Berita & Kegiatan LPH'}
+                      </Tabs.Tab>
+                      <Tabs.Tab
+                        id="jurnal"
+                        className="data-[selected=true]:bg-[#6b1282] data-[selected=true]:text-white text-neutral-700 hover:text-[#6b1282] px-4 py-2 rounded-full font-semibold transition-all cursor-pointer"
+                      >
+                        {isEn ? 'Journal & Research (IJHR)' : 'Jurnal & Riset (IJHR)'}
+                      </Tabs.Tab>
+                      <Tabs.Tab
+                        id="pelatihan"
+                        className="data-[selected=true]:bg-[#6b1282] data-[selected=true]:text-white text-neutral-700 hover:text-[#6b1282] px-4 py-2 rounded-full font-semibold transition-all cursor-pointer"
+                      >
+                        {isEn ? 'Training & Competence' : 'Pelatihan & Kompetensi'}
+                      </Tabs.Tab>
+                      <Tabs.Tab
+                        id="fatwa"
+                        className="data-[selected=true]:bg-[#6b1282] data-[selected=true]:text-white text-neutral-700 hover:text-[#6b1282] px-4 py-2 rounded-full font-semibold transition-all cursor-pointer"
+                      >
+                        {isEn ? 'Fatwa & BPJPH Regulations' : 'Fatwa & Regulasi BPJPH'}
+                      </Tabs.Tab>
+                    </Tabs.List>
+                  </Tabs.ListContainer>
+                </Tabs>
+              </div>
+
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeTab}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  transition={{ duration: 0.25, ease: 'easeInOut' }}
+                >
+                  {tabFilteredNews.length === 0 ? (
+                    <Card className="rounded-3xl border border-[#C9A5E8]/40 bg-white p-8 sm:p-10 text-center space-y-4 shadow-xs">
+                      <div className="w-12 h-12 rounded-2xl bg-[#FAF7FD] border border-[#C9A5E8]/50 text-[#6B18A8] flex items-center justify-center mx-auto">
+                        <Newspaper className="w-6 h-6" />
                       </div>
-                    </motion.div>
-                  ))}
-                </div>
-              )}
-
-              {/* Tab 3: Jurnal */}
-              {activeTab === 'jurnal' && (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                  {[
-                    {
-                      img: '/assets/images/Screenshot-2026-09-11-at-15-16-41-Jurnal-Halal-180.pdf-1.png',
-                      cat: isEn ? 'IJHR JOURNAL' : 'JURNAL IJHR',
-                      title: isEn
-                        ? 'Indonesian Journal of Halal Research (IJHR) Vol. 6 No. 2'
-                        : 'Indonesian Journal of Halal Research (IJHR) Vol. 6 No. 2',
-                      desc: isEn
-                        ? 'Peer-reviewed scientific periodical discussing innovations in bio-molecular halal authentication and global policy.'
-                        : 'Publikasi jurnal ilmiah berkala yang membahas inovasi riset autentikasi halal hayati dan kebijakan halal global.',
-                      url: 'https://journal.uinsgd.ac.id/index.php/ijhr',
-                    },
-                    {
-                      img: '/assets/images/Screenshot-2026-07-17-at-07-01-06-Jurnal-Halal-179.pdf.png',
-                      cat: isEn ? 'DNA RESEARCH' : 'RISET DNA',
-                      title: isEn
-                        ? 'Halal Authentication of Processed Meat via Real-Time PCR'
-                        : 'Autentikasi Halal Daging Olahan dengan Metode Real-Time PCR',
-                      desc: isEn
-                        ? 'Quantitative laboratory research detecting porcine DNA to safeguard national meat supply chain integrity.'
-                        : 'Riset laboratorium pengujian DNA babi secara kuantitatif untuk melindungi rantai pasok daging olahan industri pangan nasional.',
-                      url: 'https://journal.uinsgd.ac.id/index.php/ijhr',
-                    },
-                    {
-                      img: '/assets/images/uji-laboratorium.jpg',
-                      cat: isEn ? 'TEST METHODOLOGY' : 'METODOLOGI UJI',
-                      title: isEn
-                        ? 'Alcohol Residual Testing & Critical Point Detection in Ingredients'
-                        : 'Pengujian Cemaran Alkohol & Deteksi Titik Kritis Bahan',
-                      desc: isEn
-                        ? 'Modern laboratory testing to verify safe alcohol and ethanol limits in flavorings, solvents, and fermented products.'
-                        : 'Pengujian laboratorium modern untuk memastikan batas aman alkohol/etanol pada perisa, pelarut, dan produk olahan fermentasi.',
-                      url: 'https://halal.uinsgd.ac.id/laboratorium-pengujian-halal/',
-                    },
-                  ].map((article, i) => (
-                    <motion.div
-                      key={i}
-                      whileHover={{ y: -6 }}
-                      transition={{ duration: 0.25 }}
-                      className="rounded-3xl border border-neutral-200/80 bg-white overflow-hidden shadow-sm hover:shadow-xl transition-all"
-                    >
-                      <img src={article.img} alt={article.title} className="w-full h-48 object-cover" />
-                      <div className="p-6">
-                        <span className="text-[11px] font-bold text-[#6b1282] uppercase tracking-wider">
-                          {article.cat}
-                        </span>
-                        <h3 className="font-bold text-lg text-neutral-900 mt-2 mb-2 line-clamp-2">
-                          {article.title}
+                      <div className="space-y-1.5 max-w-md mx-auto">
+                        <h3 className="text-base sm:text-lg font-extrabold text-[#292333]">
+                          {isEn ? 'No Articles in This Category Yet' : 'Belum Ada Publikasi pada Kategori Ini'}
                         </h3>
-                        <p className="text-xs text-neutral-500 line-clamp-3 leading-relaxed mb-4 font-normal">
-                          {article.desc}
+                        <p className="text-xs text-[#756D7C] leading-relaxed">
+                          {isEn
+                            ? 'Editorial content for this topic is being prepared. You can browse all latest published updates instead.'
+                            : 'Konten untuk kategori ini sedang disiapkan. Silakan lihat publikasi terbaru lainnya atau kunjungi halaman berita lengkap.'}
                         </p>
-                        <a
-                          href={article.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-xs font-bold text-[#6b1282] hover:underline flex items-center gap-1"
+                      </div>
+                      <div className="flex flex-wrap justify-center gap-2.5 pt-1">
+                        <Button
+                          variant="primary"
+                          onPress={() => setActiveTab('artikel')}
+                          className="bg-[#6B18A8] hover:bg-[#58138a] text-white text-xs font-bold px-4 py-2 rounded-xl cursor-pointer"
                         >
-                          {isEn ? 'Open Research Paper' : 'Buka Tautan Riset'} <ExternalLink className="w-3.5 h-3.5" />
-                        </a>
-                      </div>
-                    </motion.div>
-                  ))}
-                </div>
-              )}
-
-              {/* Tab 4: Pelatihan & Kompetensi */}
-              {activeTab === 'pelatihan' && (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                  {[
-                    {
-                      img: '/assets/images/uin_sgd/uin_16.webp',
-                      cat: isEn ? 'SUPERVISOR TRAINING' : 'PELATIHAN PENYELIA',
-                      title: isEn
-                        ? 'Halal Supervisor Certification Based on National SKKNI'
-                        : 'Pelatihan & Sertifikasi Penyelia Halal Berbasis SKKNI',
-                      desc: isEn
-                        ? 'Official competence training preparing internal enterprise halal management officers.'
-                        : 'Bimbingan teknis resmi mencetak penyelia halal internal yang kompeten mengawal SJPH di perusahaan.',
-                    },
-                    {
-                      img: '/assets/images/uin_sgd/uin_14.webp',
-                      cat: isEn ? 'LEAD AUDITOR' : 'AUDITOR HALAL',
-                      title: isEn
-                        ? 'National Halal Lead Auditor Professional Program'
-                        : 'Program Bimbingan Teknis Auditor Halal Nasional',
-                      desc: isEn
-                        ? 'Intensive certification licensed by BPJPH and BNSP for professional industrial auditors.'
-                        : 'Pelatihan intensif berlisensi BPJPH dan BNSP untuk mencetak auditor halal profesional berintegritas tinggi.',
-                    },
-                    {
-                      img: '/assets/images/uin_sgd/uin_15.webp',
-                      cat: isEn ? 'JULEHA ACADEMY' : 'AKADEMI JULEHA',
-                      title: isEn
-                        ? 'Halal Slaughterer Competency Certification (JULEHA)'
-                        : 'Sertifikasi Kompetensi Juru Sembelih Halal (JULEHA)',
-                      desc: isEn
-                        ? 'Elevating ruminant and poultry slaughtering competence to ensure end-to-end halal meat supply chain compliance.'
-                        : 'Peningkatan kompetensi juru sembelih unggas dan ruminansia guna memastikan rantai pasok daging halal dari hulu ke hilir.',
-                    },
-                  ].map((article, i) => (
-                    <motion.div
-                      key={i}
-                      whileHover={{ y: -6 }}
-                      transition={{ duration: 0.25 }}
-                      className="rounded-3xl border border-neutral-200/80 bg-white overflow-hidden shadow-sm hover:shadow-xl transition-all"
-                    >
-                      <img src={article.img} alt={article.title} className="w-full h-48 object-cover" />
-                      <div className="p-6">
-                        <span className="text-[11px] font-bold text-[#6b1282] uppercase tracking-wider">
-                          {article.cat}
-                        </span>
-                        <h3 className="font-bold text-lg text-neutral-900 mt-2 mb-2 line-clamp-2">
-                          {article.title}
-                        </h3>
-                        <p className="text-xs text-neutral-500 line-clamp-3 leading-relaxed mb-4 font-normal">
-                          {article.desc}
-                        </p>
-                        <Link to="/layanan" className="text-xs font-bold text-[#6b1282] hover:underline flex items-center gap-1">
-                          {isEn ? 'Explore Program' : 'Pelajari Program'} <ArrowRight className="w-3.5 h-3.5" />
+                          {isEn ? 'Show Latest Articles' : 'Tampilkan Artikel Terbaru'}
+                        </Button>
+                        <Link to="/berita">
+                          <Button
+                            variant="outline"
+                            className="border-[#C9A5E8] text-[#6B18A8] text-xs font-bold px-4 py-2 rounded-xl cursor-pointer"
+                          >
+                            {isEn ? 'Open News Archive' : 'Buka Semua Berita'}
+                          </Button>
                         </Link>
                       </div>
-                    </motion.div>
-                  ))}
-                </div>
-              )}
-
-              {/* Tab 5: Fatwa & Regulasi */}
-              {activeTab === 'fatwa' && (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                  {[
-                    {
-                      img: '/assets/images/img_015.jpg',
-                      cat: isEn ? 'MINISTRY DECREE' : 'KEPUTUSAN MENAG',
-                      title: isEn
-                        ? 'Religious Affairs Decree No. 748/2021 on Mandatory Certified Products'
-                        : 'KMA No. 748 Tahun 2021 tentang Produk Wajib Bersertifikat',
-                      desc: isEn
-                        ? 'Classification list of food, beverage, medicine, cosmetics, and consumer items subject to mandatory halal certification.'
-                        : 'Daftar klasifikasi jenis produk makanan, minuman, obat, kosmetik, dan barang gunaan yang wajib memiliki sertifikasi halal.',
-                    },
-                    {
-                      img: '/assets/images/img_014.jpg',
-                      cat: isEn ? 'MUI FATWA' : 'FATWA MUI',
-                      title: isEn
-                        ? 'Fatwa Standard on Halal Compliance for GMO and Recombinant Products'
-                        : 'Fatwa Standar Kehalalan Produk Rekayasa Genetika (GMO)',
-                      desc: isEn
-                        ? 'Islamic legal guidelines determining the halal status of recombinant microbial fermentation and modern biotechnology ingredients.'
-                        : 'Pedoman penetapan kehalalan bahan hasil fermentasi mikroba rekombinan dan bahan bioteknologi pangan modern.',
-                    },
-                    {
-                      img: '/assets/images/img_013.jpg',
-                      cat: isEn ? 'NATIONAL REGULATION' : 'REGULASI NASIONAL',
-                      title: isEn
-                        ? 'Phased Mandatory Halal Certification for Business Operators'
-                        : 'Kewajiban Sertifikasi Halal Bertahap bagi Pelaku Usaha',
-                      desc: isEn
-                        ? 'Implementation schedule for mandatory halal certification in accordance with Law No. 33/2014 and Govt. Regulation in Lieu of Law No. 2/2022.'
-                        : 'Pemberlakuan penahapan kewajiban bersertifikat halal sesuai regulasi UU No. 33 Tahun 2014 dan Perpu No. 2 Tahun 2022.',
-                    },
-                  ].map((article, i) => (
-                    <motion.div
-                      key={i}
-                      whileHover={{ y: -6 }}
-                      transition={{ duration: 0.25 }}
-                      className="rounded-3xl border border-neutral-200/80 bg-white overflow-hidden shadow-sm hover:shadow-xl transition-all"
-                    >
-                      <img src={article.img} alt={article.title} className="w-full h-48 object-cover" />
-                      <div className="p-6">
-                        <span className="text-[11px] font-bold text-[#6b1282] uppercase tracking-wider">
-                          {article.cat}
-                        </span>
-                        <h3 className="font-bold text-lg text-neutral-900 mt-2 mb-2 line-clamp-2">
-                          {article.title}
-                        </h3>
-                        <p className="text-xs text-neutral-500 line-clamp-3 leading-relaxed mb-4 font-normal">
-                          {article.desc}
-                        </p>
-                        <Link to="/artikel/3" className="text-xs font-bold text-[#6b1282] hover:underline flex items-center gap-1">
-                          {isEn ? 'Read Now' : 'Baca Sekarang'} <ArrowRight className="w-3.5 h-3.5" />
-                        </Link>
-                      </div>
-                    </motion.div>
-                  ))}
-                </div>
-              )}
-            </motion.div>
-          </AnimatePresence>
+                    </Card>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                      {tabFilteredNews.map((article) => {
+                        const titleText = isEn && article.titleEn ? article.titleEn : article.title;
+                        const descText = isEn && article.excerptEn ? article.excerptEn : article.excerpt;
+                        return (
+                          <motion.div
+                            key={article.id}
+                            whileHover={{ y: -6 }}
+                            transition={{ duration: 0.25 }}
+                            className="rounded-3xl border border-neutral-200/80 bg-white overflow-hidden shadow-sm hover:shadow-xl transition-all flex flex-col justify-between"
+                          >
+                            <div>
+                              <img
+                                src={article.image || '/assets/images/img_011.jpg'}
+                                alt={titleText}
+                                className="w-full h-48 object-cover"
+                              />
+                              <div className="p-6 pb-2">
+                                <span className="text-[11px] font-black text-[#6b1282] uppercase tracking-wider">
+                                  {article.category}
+                                </span>
+                                <h3 className="font-extrabold text-lg text-neutral-900 mt-2 mb-2 line-clamp-2">
+                                  {titleText}
+                                </h3>
+                                <p className="text-xs text-neutral-500 line-clamp-3 leading-relaxed">
+                                  {descText}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="p-6 pt-3">
+                              <Link
+                                to={`/berita/${article.slug || article.id}`}
+                                className="text-xs font-bold text-[#6b1282] hover:underline flex items-center gap-1"
+                              >
+                                {isEn ? 'Read Now' : 'Baca Sekarang'} <ArrowRight className="w-3.5 h-3.5" />
+                              </Link>
+                            </div>
+                          </motion.div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </motion.div>
+              </AnimatePresence>
+            </>
+          )}
         </div>
       </section>
 
-      {/* 8. MITRA & AKREDITASI MARQUEE (Classy Soft Pearl Ivory with Subtle Purple Gradient) */}
-      <section className="py-16 bg-gradient-to-r from-[#FAF7FD] via-[#F5EDFB]/60 to-[#FAF7FD] border-t border-purple-100/70 overflow-hidden">
-        <div className="max-w-[1440px] xl:max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-10 text-center mb-6">
-          <p className="text-xs font-bold uppercase tracking-widest text-[#6B18A8]">
-            {isEn
-              ? 'Affiliate Networks, Advisory Council & Official Accreditation Bodies'
-              : 'Jaringan Afiliasi, Pembina & Lembaga Akreditasi Resmi'}
-          </p>
+      {/* 8. MITRA & AKREDITASI LOGO LOOP (Styled like WebsitePsikologiUIN1 #kerjasama) */}
+      <section id="kerjasama" className="bg-slate-50 px-4 py-20 sm:py-24 sm:px-6 lg:px-8 border-t border-purple-100/70 overflow-hidden">
+        <div className="mx-auto max-w-7xl">
+          <div className="mx-auto max-w-3xl text-center">
+            <p className="text-xs font-black uppercase tracking-[0.18em] text-[#6B18A8]">
+              {isEn ? 'Institutional Synergy' : 'Sinergi Kelembagaan'}
+            </p>
+            <h2 className="mt-3 text-2xl sm:text-4xl lg:text-5xl font-black text-[#1a0726] leading-tight">
+              {isEn
+                ? 'Affiliate Networks, Advisory Council & Official Accreditation Bodies'
+                : 'Jaringan Afiliasi, Pembina & Lembaga Akreditasi Resmi'}
+            </h2>
+            <p className="mt-4 max-w-2xl mx-auto text-sm sm:text-base text-slate-600 leading-relaxed">
+              {isEn
+                ? 'Collaborating closely with national ministries, accreditation authorities, religious councils, and integrated halal research ecosystems.'
+                : 'Berkolaborasi bersama kementerian, badan penyelenggara, dewan fatwa, dan lembaga akreditasi resmi untuk menjaga standar halal terpercaya.'}
+            </p>
+          </div>
+          <div className="mt-12 sm:mt-14 space-y-5 overflow-hidden py-4 sm:space-y-7 sm:py-6">
+            <LogoLoop
+              logos={PARTNER_LOGO_ROWS[0]}
+              speed={38}
+              direction="left"
+              logoHeight={68}
+              gap={54}
+              hoverSpeed={0}
+              scaleOnHover
+              fadeOut
+              fadeOutColor="#f8fafc"
+              ariaLabel={isEn ? 'Official halal partners row 1' : 'Mitra & lembaga akreditasi baris pertama'}
+            />
+            <div className="mx-auto h-px w-[88%] bg-gradient-to-r from-transparent via-violet-200 to-transparent" />
+            <LogoLoop
+              logos={PARTNER_LOGO_ROWS[1]}
+              speed={38}
+              direction="right"
+              logoHeight={68}
+              gap={54}
+              hoverSpeed={0}
+              scaleOnHover
+              fadeOut
+              fadeOutColor="#f8fafc"
+              ariaLabel={isEn ? 'Official halal partners row 2' : 'Mitra & lembaga akreditasi baris kedua'}
+            />
+          </div>
         </div>
-        <InfiniteMovingCards items={[...PARTNER_ITEMS, ...PARTNER_ITEMS]} direction="right" speed="normal" />
       </section>
 
       {/* 9. MAP LOCATION SECTION (Clean White & Lavender with Yellow Accents) */}

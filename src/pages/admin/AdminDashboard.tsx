@@ -13,7 +13,6 @@ import {
 } from '@heroui/react';
 import {
   Newspaper,
-  Bell,
   Bot,
   Calculator,
   Smile,
@@ -56,12 +55,10 @@ import {
   Filter,
   Database,
   FileSpreadsheet,
-  Download,
   Upload,
   RotateCcw,
   Scale,
   Edit3,
-  Pin,
   ArrowRight,
   Menu,
   X,
@@ -73,13 +70,22 @@ import {
 } from 'lucide-react';
 import { api, formatDate, formatRupiah } from '@/services/api';
 import { cn } from '@/lib/utils';
-import type { NewsItem, AnnouncementItem, Complaint, SatisfactionSurvey, KnowledgeBaseItem } from '@/types';
+import type { NewsItem, Complaint, SatisfactionSurvey, KnowledgeBaseItem } from '@/types';
 import { exportToExcel } from '@/lib/excelExport';
 import { RatesEditorTab } from '@/components/admin/RatesEditorTab';
+import { AchievementsTab } from '@/components/admin/AchievementsTab';
 import { BackupManagerTab } from '@/components/admin/BackupManagerTab';
 import { ImageCropperModal } from '@/components/admin/ImageCropperModal';
 import { getRatesMatrix } from '@/services/ratesService';
+import { saveNewsList } from '@/services/newsService';
 import { getGalleryStats, saveGalleryStats, resetGalleryStats, type GalleryStatsConfig } from '@/services/galleryStatsService';
+import {
+  getCustomerCodes,
+  saveCustomerCodes,
+  generateNextCustomerCode,
+  normalizeCustomerCode,
+  type CustomerCodeRecord,
+} from '@/services/customerCodeService';
 import { translateNewsToEnglish } from '@/services/openRouterService';
 import {
   scanForThreats,
@@ -94,8 +100,8 @@ const RichTextEditor = React.lazy(() => import('@/components/admin/RichTextEdito
 
 type AdminTab =
   | 'OVERVIEW'
+  | 'ACHIEVEMENTS'
   | 'NEWS'
-  | 'ANNOUNCEMENTS'
   | 'GALLERY'
   | 'COMPLAINTS'
   | 'SATISFACTION'
@@ -217,51 +223,6 @@ export const AdminDashboard: React.FC = () => {
     ];
   });
 
-  const [announcements, setAnnouncements] = useState<AnnouncementItem[]>(() => {
-    try {
-      const raw = localStorage.getItem('lph_announcements_cache');
-      if (raw) return JSON.parse(raw);
-    } catch { }
-    return [
-      {
-        id: 1,
-        title: 'Surat Keputusan Penetapan Tarif Pelayanan Pemeriksaan Halal LPH UIN SGD Tahun 2026',
-        slug: 'sk-tarif-pelayanan-halal-2026',
-        fileName: 'SK_Tarif_Halal_UIN_SGD_2026.pdf',
-        fileUrl: '/assets/docs/sk_tarif_2026.pdf',
-        fileSize: '1.4 MB',
-        isPinned: true,
-        status: 'PUBLISHED',
-        publishedAt: '2026-11-01',
-        content: 'Keputusan resmi penetapan rincian tarif audit lapangan dan pengujian laboratorium terakreditasi.',
-      },
-      {
-        id: 2,
-        title: 'Jadwal Audit Lapangan dan Pelaksanaan Sidang Fatwa Halal Periode November 2026',
-        slug: 'jadwal-audit-sidang-fatwa-nov-2026',
-        fileName: 'Jadwal_Audit_Sidang_Fatwa_Nov2026.pdf',
-        fileUrl: '/assets/docs/jadwal_audit_nov2026.pdf',
-        fileSize: '820 KB',
-        isPinned: false,
-        status: 'PUBLISHED',
-        publishedAt: '2026-10-28',
-        content: 'Pemberitahuan slot waktu verifikasi lapangan bagi pelaku usaha reguler yang telah tervalidasi.',
-      },
-      {
-        id: 3,
-        title: 'Surat Edaran BPJPH: Kewajiban Uji Laboratorium Bahan Kritis Hewani',
-        slug: 'edaran-bpjph-uji-lab-bahan-kritis',
-        fileName: 'SE_BPJPH_Uji_Lab_2026.pdf',
-        fileUrl: '/assets/docs/edaran_bpjph_qpcr_2026.pdf',
-        fileSize: '2.1 MB',
-        isPinned: false,
-        status: 'PUBLISHED',
-        publishedAt: '2026-10-20',
-        content: 'Instruksi wajib lampiran hasil uji laboratorium terakreditasi resmi untuk matriks bahan kritis hewani.',
-      },
-    ];
-  });
-
   const [galleryList, setGalleryList] = useState<AdminGalleryItem[]>(() => {
     try {
       const raw = localStorage.getItem('lph_gallery_list');
@@ -289,7 +250,7 @@ export const AdminDashboard: React.FC = () => {
         location: 'Gedung Laboratorium Pengujian Halal Terpadu UIN SGD',
         auditorLead: 'Dr. Tri Cahyanto, M.Si',
         facility: 'Laboratorium Pengujian Halal Terpadu',
-        standard: 'Akreditasi KAN LP-1542-IDN',
+        standard: 'Standar Mutu Laboratorium Resmi',
         fullStory: 'Pengujian molekuler presisi tinggi menggunakan analisis DNA spesifik untuk mendeteksi kandungan babi pada produk pangan.',
       },
       {
@@ -328,8 +289,10 @@ export const AdminDashboard: React.FC = () => {
       {
         id: 1,
         ticketCode: 'TKT-829104',
-        name: 'Pelapor Anonim (Pelaku Usaha)',
-        contact: '081298412xxx',
+        customerCode: 'PLG-2026-001',
+        companyName: 'PT Berkah Pangan Nusantara',
+        name: 'Ahmad Hidayat (PT Berkah Pangan Nusantara)',
+        contact: '081298412001',
         contactType: 'WHATSAPP',
         category: 'PELAYANAN',
         description: 'Konfirmasi dokumen bahan tambahan pangan pada akun SIHALAL belum terverifikasi oleh petugas.',
@@ -340,7 +303,9 @@ export const AdminDashboard: React.FC = () => {
       {
         id: 2,
         ticketCode: 'TKT-412098',
-        name: 'Koperasi UMK Priangan Halal',
+        customerCode: 'PLG-2026-003',
+        companyName: 'Koperasi UMK Priangan Halal',
+        name: 'Dedi Setiawan (Koperasi UMK Priangan Halal)',
         contact: 'koperasi.priangan@gmail.com',
         contactType: 'EMAIL',
         category: 'AUDIT',
@@ -352,16 +317,31 @@ export const AdminDashboard: React.FC = () => {
       {
         id: 3,
         ticketCode: 'TKT-993210',
-        name: 'PT Cahaya Rasa Nusantara',
+        customerCode: 'PLG-2026-002',
+        companyName: 'PT Cahaya Rasa Nusantara',
+        name: 'Rina Kusuma (PT Cahaya Rasa Nusantara)',
         contact: 'quality@cahayarasa.co.id',
         contactType: 'EMAIL',
-        category: 'TARIF_KMA',
+        category: 'TARIF',
         description: 'Pertanyaan rincian biaya penambahan 3 sampel uji laboratorium kadar alkohol untuk produk minuman fermentasi.',
         status: 'RECEIVED',
         adminReply: '',
         submittedAt: '2026-11-10T10:00:00Z',
       },
     ];
+  });
+
+  const [customerCodes, setCustomerCodes] = useState<CustomerCodeRecord[]>(() => getCustomerCodes());
+  const [complaintSubTab, setComplaintSubTab] = useState<'TICKETS' | 'CUSTOMER_CODES'>('TICKETS');
+  const [customerCodeSearch, setCustomerCodeSearch] = useState('');
+  const [copiedCustomerCode, setCopiedCustomerCode] = useState<string | null>(null);
+  const [customerCodeForm, setCustomerCodeForm] = useState({
+    code: '',
+    companyName: '',
+    picName: '',
+    contact: '',
+    scheme: 'Audit Reguler',
+    notes: '',
   });
 
   const [surveys, setSurveys] = useState<SatisfactionSurvey[]>(() => {
@@ -411,7 +391,7 @@ export const AdminDashboard: React.FC = () => {
         friendlinessRating: 5,
         clarityRating: 5,
         facilityRating: 5,
-        comment: 'Hasil uji lab keluar cepat dengan sertifikat hasil uji berstandar akreditasi resmi KAN.',
+        comment: 'Hasil uji lab keluar cepat dengan sertifikat hasil uji resmi.',
         submittedAt: '2026-11-05',
       },
     ];
@@ -426,7 +406,7 @@ export const AdminDashboard: React.FC = () => {
       {
         id: 1,
         question: 'Bagaimana alur pendaftaran sertifikasi halal reguler di LPH UIN SGD?',
-        answer: 'Pelaku usaha login ke ptsp.halal.go.id (SIHALAL), unggah berkas NIB dan manual SJPH, lalu pilih Lembaga Pemeriksa Halal LPH-018-ID (UIN Sunan Gunung Djati Bandung).',
+        answer: 'Pelaku usaha login ke ptsp.halal.go.id (SIHALAL), unggah berkas NIB dan manual SJPH, lalu pilih Lembaga Pemeriksa Halal UIN Sunan Gunung Djati Bandung.',
         tags: 'prosedur, sihalal, alur',
         isActive: true,
       },
@@ -591,12 +571,6 @@ export const AdminDashboard: React.FC = () => {
   const [newsPage, setNewsPage] = useState(1);
   const newsPerPage = 5;
 
-  // Announcements
-  const [announcementSearch, setAnnouncementSearch] = useState('');
-  const [announcementStatus, setAnnouncementStatus] = useState('ALL');
-  const [announcementPage, setAnnouncementPage] = useState(1);
-  const announcementPerPage = 5;
-
   // Gallery
   const [gallerySearch, setGallerySearch] = useState('');
   const [galleryCategory, setGalleryCategory] = useState('ALL');
@@ -632,11 +606,10 @@ export const AdminDashboard: React.FC = () => {
   // EDIT & MODAL STATES
   // -------------------------------------------------------------
   const [modalType, setModalType] = useState<
-    | 'ADD_ANNOUNCEMENT'
-    | 'EDIT_ANNOUNCEMENT'
     | 'ADD_GALLERY'
     | 'EDIT_GALLERY'
     | 'EDIT_COMPLAINT'
+    | 'ADD_CUSTOMER_CODE'
     | 'ADD_KB'
     | 'MANAGE_CATEGORIES'
     | 'ADD_USER'
@@ -659,16 +632,6 @@ export const AdminDashboard: React.FC = () => {
     confirmPassword: '',
     showPassword: false,
     error: '',
-  });
-
-  const [editingAnnouncementId, setEditingAnnouncementId] = useState<number | null>(null);
-  const [announcementForm, setAnnouncementForm] = useState({
-    title: '',
-    fileName: '',
-    fileSize: '',
-    fileUrl: '',
-    content: '',
-    isPinned: false,
   });
 
   const [editingGalleryId, setEditingGalleryId] = useState<number | null>(null);
@@ -1017,9 +980,7 @@ export const AdminDashboard: React.FC = () => {
           : p
       );
       setNewsList(updated);
-      try {
-        localStorage.setItem('lph_news_list', JSON.stringify(updated));
-      } catch { }
+      saveNewsList(updated);
       addAuditLog('Memperbarui artikel berita (TinyMCE - Sanitized)', postForm.title, 'UPDATE');
       addAuditLog('Memperbarui artikel berita (Bilingual TinyMCE - Sanitized)', postForm.title, 'UPDATE');
     } else {
@@ -1039,9 +1000,7 @@ export const AdminDashboard: React.FC = () => {
       };
       const updated = [newPost, ...newsList];
       setNewsList(updated);
-      try {
-        localStorage.setItem('lph_news_list', JSON.stringify(updated));
-      } catch { }
+      saveNewsList(updated);
       addAuditLog('Menerbitkan berita baru (TinyMCE - Sanitized)', postForm.title, 'CREATE');
       addAuditLog('Menerbitkan berita baru (Bilingual TinyMCE - Sanitized)', postForm.title, 'CREATE');
     }
@@ -1053,136 +1012,22 @@ export const AdminDashboard: React.FC = () => {
       const targetPost = newsList.find((n) => n.id === id);
       const updated = newsList.filter((n) => n.id !== id);
       setNewsList(updated);
-      try {
-        localStorage.setItem('lph_news_list', JSON.stringify(updated));
-      } catch { }
+      saveNewsList(updated);
       if (targetPost) {
         addAuditLog('Menghapus artikel berita', targetPost.title, 'DELETE');
       }
     }
   };
 
-  // -------------------------------------------------------------
-  // ANNOUNCEMENT ACTIONS (PDF UPLOAD + EDIT)
-  // -------------------------------------------------------------
-  const handlePdfFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const validation = validateUploadedFile(file, 'PDF');
-    if (!validation.isValid) {
-      alert(`🚨 PENGUNGGAHAN DITOLAK: ${validation.error}`);
-      e.target.value = '';
-      return;
-    }
-    const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
-    const sizeStr = file.size > 1024 * 1024 ? `${sizeMB} MB` : `${Math.round(file.size / 1024)} KB`;
-    const blobUrl = URL.createObjectURL(file);
-    setAnnouncementForm((prev) => ({
-      ...prev,
-      fileName: validation.safeFileName,
-      fileSize: sizeStr,
-      fileUrl: blobUrl,
-    }));
-  };
-
-  const handleOpenNewAnnouncement = () => {
-    setEditingAnnouncementId(null);
-    setAnnouncementForm({
-      title: '',
-      fileName: '',
-      fileSize: '',
-      fileUrl: '',
-      content: '',
-      isPinned: false,
-    });
-    setModalType('ADD_ANNOUNCEMENT');
-  };
-
-  const handleOpenEditAnnouncement = (ann: AnnouncementItem) => {
-    setEditingAnnouncementId(ann.id);
-    setAnnouncementForm({
-      title: ann.title,
-      fileName: ann.fileName || '',
-      fileSize: ann.fileSize || '',
-      fileUrl: ann.fileUrl || (ann.fileName ? `/assets/docs/${ann.fileName}` : ''),
-      content: ann.content,
-      isPinned: ann.isPinned,
-    });
-    setModalType('EDIT_ANNOUNCEMENT');
-  };
-
-  const handleSaveAnnouncement = (e: React.FormEvent) => {
-    e.preventDefault();
-
-    // Active Anti-Judol & Anti-Malware Threat Scan
-    const threatScan = scanForThreats(announcementForm.content, announcementForm.title);
-    if (!threatScan.isClean) {
-      alert(
-        `🚨 PERINGATAN KEAMANAN SIBER!\nDokumen pengumuman ditolak oleh sistem keamanan LPH.\n${threatScan.summary}\nIndikator Ditemukan: ${threatScan.detectedKeywords.join(', ') || threatScan.detectedPatterns.join(', ')}`
-      );
-      addAuditLog(
-        `BLOCKED: Percobaan injeksi judol/spam pada pengumuman: ${threatScan.detectedKeywords.join(', ') || 'Tag berbahaya'}`,
-        announcementForm.title,
-        'DELETE'
-      );
-      return;
-    }
-
-    const cleanContent = sanitizeHtml(announcementForm.content);
-    if (editingAnnouncementId) {
-      const updated = announcements.map((a) =>
-        a.id === editingAnnouncementId
-          ? {
-            ...a,
-            title: announcementForm.title,
-            fileName: announcementForm.fileName || 'Surat_Edaran_2026.pdf',
-            fileSize: announcementForm.fileSize || '1.2 MB',
-            fileUrl: announcementForm.fileUrl,
-            content: cleanContent,
-            isPinned: announcementForm.isPinned,
-          }
-          : a
-      );
-      setAnnouncements(updated);
-      try {
-        localStorage.setItem('lph_announcements_cache', JSON.stringify(updated));
-      } catch { }
-      addAuditLog('Memperbarui surat edaran & dokumen PDF (Sanitized)', announcementForm.title, 'UPDATE');
-    } else {
-      const newAnn: AnnouncementItem = {
-        id: Date.now(),
-        title: announcementForm.title,
-        slug: announcementForm.title.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-        fileName: announcementForm.fileName || 'Surat_Edaran_Resmi_2026.pdf',
-        fileSize: announcementForm.fileSize || '1.2 MB',
-        fileUrl: announcementForm.fileUrl || '/assets/docs/sk_tarif_2026.pdf',
-        isPinned: announcementForm.isPinned,
-        status: 'PUBLISHED',
-        publishedAt: new Date().toISOString().split('T')[0],
-        content: cleanContent,
-      };
-      const updated = [newAnn, ...announcements];
-      setAnnouncements(updated);
-      try {
-        localStorage.setItem('lph_announcements_cache', JSON.stringify(updated));
-      } catch { }
-      addAuditLog('Menerbitkan pengumuman resmi baru dengan PDF (Sanitized)', announcementForm.title, 'CREATE');
-    }
-    setEditingAnnouncementId(null);
-    setModalType(null);
-  };
-
-  const handleDeleteAnnouncement = (id: number) => {
-    if (window.confirm('Hapus pengumuman ini?')) {
-      const target = announcements.find((a) => a.id === id);
-      const updated = announcements.filter((a) => a.id !== id);
-      setAnnouncements(updated);
-      try {
-        localStorage.setItem('lph_announcements_cache', JSON.stringify(updated));
-      } catch { }
-      if (target) {
-        addAuditLog('Menghapus pengumuman resmi', target.title, 'DELETE');
-      }
+  const handleClearAllNews = () => {
+    if (
+      window.confirm(
+        'Kosongkan seluruh artikel/berita saat ini (misal untuk persiapan awal rilis)? Anda tetap dapat menulis artikel baru kapan saja.'
+      )
+    ) {
+      setNewsList([]);
+      saveNewsList([]);
+      addAuditLog('Mengosongkan seluruh daftar berita (Mode Awal Rilis)', 'Berita & Artikel', 'DELETE');
     }
   };
 
@@ -1288,8 +1133,96 @@ export const AdminDashboard: React.FC = () => {
   };
 
   // -------------------------------------------------------------
-  // COMPLAINT & KB ACTIONS
+  // COMPLAINT, CUSTOMER CODE & KB ACTIONS
   // -------------------------------------------------------------
+  useEffect(() => {
+    const syncComplaints = () => {
+      try {
+        const raw = localStorage.getItem('lph_complaints_list');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) setComplaints(parsed);
+        }
+      } catch { }
+    };
+    window.addEventListener('lph-complaints-updated', syncComplaints);
+    window.addEventListener('storage', syncComplaints);
+    return () => {
+      window.removeEventListener('lph-complaints-updated', syncComplaints);
+      window.removeEventListener('storage', syncComplaints);
+    };
+  }, []);
+
+  const handleOpenAddCustomerCode = () => {
+    setCustomerCodeForm({
+      code: generateNextCustomerCode(customerCodes),
+      companyName: '',
+      picName: '',
+      contact: '',
+      scheme: 'Audit Reguler',
+      notes: '',
+    });
+    setModalType('ADD_CUSTOMER_CODE');
+  };
+
+  const handleSaveCustomerCode = (e: React.FormEvent) => {
+    e.preventDefault();
+    const normalizedCode = normalizeCustomerCode(customerCodeForm.code);
+    if (!normalizedCode) return;
+    const duplicate = customerCodes.some(
+      (c) => normalizeCustomerCode(c.code) === normalizedCode
+    );
+    if (duplicate) {
+      alert(`Kode Pelanggan "${normalizedCode}" sudah terdaftar. Gunakan kode lain.`);
+      return;
+    }
+
+    const newRecord: CustomerCodeRecord = {
+      id: `cust-${Date.now()}`,
+      code: normalizedCode,
+      companyName: customerCodeForm.companyName.trim(),
+      picName: customerCodeForm.picName.trim(),
+      contact: customerCodeForm.contact.trim(),
+      scheme: customerCodeForm.scheme.trim() || 'Audit Reguler',
+      isActive: true,
+      createdAt: new Date().toISOString(),
+      notes: customerCodeForm.notes.trim(),
+    };
+
+    const updated = [newRecord, ...customerCodes];
+    setCustomerCodes(updated);
+    saveCustomerCodes(updated);
+    addAuditLog('Membuat kode pelanggan pengaduan baru', `${newRecord.code} - ${newRecord.companyName}`, 'CREATE');
+    setModalType(null);
+  };
+
+  const handleToggleCustomerCode = (record: CustomerCodeRecord) => {
+    const updated = customerCodes.map((c) =>
+      c.id === record.id ? { ...c, isActive: !c.isActive } : c
+    );
+    setCustomerCodes(updated);
+    saveCustomerCodes(updated);
+    addAuditLog(
+      record.isActive ? 'Menonaktifkan kode pelanggan' : 'Mengaktifkan kode pelanggan',
+      record.code,
+      'UPDATE'
+    );
+  };
+
+  const handleDeleteCustomerCode = (record: CustomerCodeRecord) => {
+    if (!window.confirm(`Hapus kode pelanggan ${record.code} (${record.companyName})?`)) return;
+    const updated = customerCodes.filter((c) => c.id !== record.id);
+    setCustomerCodes(updated);
+    saveCustomerCodes(updated);
+    addAuditLog('Menghapus kode pelanggan pengaduan', record.code, 'DELETE');
+  };
+
+  const handleCopyCustomerCode = (code: string) => {
+    navigator.clipboard.writeText(code);
+    setCopiedCustomerCode(code);
+    setTimeout(() => setCopiedCustomerCode(null), 2000);
+  };
+
   const handleOpenComplaintModal = (comp: Complaint) => {
     setSelectedComplaint(comp);
     setComplaintReplyText(comp.adminReply || '');
@@ -1526,9 +1459,7 @@ export const AdminDashboard: React.FC = () => {
           n.category === catToDelete ? { ...n, category: fallbackCat } : n
         );
         setNewsList(updatedNews);
-        try {
-          localStorage.setItem('lph_news_list', JSON.stringify(updatedNews));
-        } catch { }
+        saveNewsList(updatedNews);
       }
       const updatedCats = newsCategories.filter((c) => c !== catToDelete);
       setNewsCategories(updatedCats);
@@ -1624,11 +1555,7 @@ export const AdminDashboard: React.FC = () => {
   const handleRestoreData = (restored: any) => {
     if (restored.newsList) {
       setNewsList(restored.newsList);
-      localStorage.setItem('lph_news_list', JSON.stringify(restored.newsList));
-    }
-    if (restored.announcements) {
-      setAnnouncements(restored.announcements);
-      localStorage.setItem('lph_announcements_cache', JSON.stringify(restored.announcements));
+      saveNewsList(restored.newsList);
     }
     if (restored.galleryList) {
       setGalleryList(restored.galleryList);
@@ -1675,21 +1602,6 @@ export const AdminDashboard: React.FC = () => {
     return filteredNews.slice(start, start + newsPerPage);
   }, [filteredNews, newsPage]);
 
-  // Announcements Filter & Pagination
-  const filteredAnnouncements = useMemo(() => {
-    return announcements.filter((a) => {
-      const matchSearch = !announcementSearch || a.title.toLowerCase().includes(announcementSearch.toLowerCase()) || (a.content && a.content.toLowerCase().includes(announcementSearch.toLowerCase()));
-      const matchStat = announcementStatus === 'ALL' || (announcementStatus === 'PINNED' ? a.isPinned : !a.isPinned);
-      return matchSearch && matchStat;
-    });
-  }, [announcements, announcementSearch, announcementStatus]);
-
-  const announcementTotalPages = Math.max(1, Math.ceil(filteredAnnouncements.length / announcementPerPage));
-  const paginatedAnnouncements = useMemo(() => {
-    const start = (announcementPage - 1) * announcementPerPage;
-    return filteredAnnouncements.slice(start, start + announcementPerPage);
-  }, [filteredAnnouncements, announcementPage]);
-
   // Gallery Filter & Pagination
   const filteredGallery = useMemo(() => {
     return galleryList.filter((g) => {
@@ -1708,11 +1620,30 @@ export const AdminDashboard: React.FC = () => {
   // Complaints Filter & Pagination
   const filteredComplaints = useMemo(() => {
     return complaints.filter((c) => {
-      const matchSearch = !complaintSearch || c.ticketCode.toLowerCase().includes(complaintSearch.toLowerCase()) || c.name.toLowerCase().includes(complaintSearch.toLowerCase()) || c.description.toLowerCase().includes(complaintSearch.toLowerCase());
+      const q = complaintSearch.toLowerCase();
+      const matchSearch =
+        !complaintSearch ||
+        c.ticketCode.toLowerCase().includes(q) ||
+        (c.customerCode && c.customerCode.toLowerCase().includes(q)) ||
+        (c.companyName && c.companyName.toLowerCase().includes(q)) ||
+        c.name.toLowerCase().includes(q) ||
+        c.description.toLowerCase().includes(q);
       const matchStat = complaintStatus === 'ALL' || c.status === complaintStatus;
       return matchSearch && matchStat;
     });
   }, [complaints, complaintSearch, complaintStatus]);
+
+  const filteredCustomerCodes = useMemo(() => {
+    const q = customerCodeSearch.trim().toLowerCase();
+    if (!q) return customerCodes;
+    return customerCodes.filter(
+      (c) =>
+        c.code.toLowerCase().includes(q) ||
+        c.companyName.toLowerCase().includes(q) ||
+        c.picName.toLowerCase().includes(q) ||
+        c.contact.toLowerCase().includes(q)
+    );
+  }, [customerCodes, customerCodeSearch]);
 
   const complaintTotalPages = Math.max(1, Math.ceil(filteredComplaints.length / complaintPerPage));
   const paginatedComplaints = useMemo(() => {
@@ -1791,20 +1722,6 @@ export const AdminDashboard: React.FC = () => {
     addAuditLog('Export daftar berita ke Excel (.xlsx)', 'Semua Data Berita', 'UPDATE');
   };
 
-  const handleExportAnnouncementsExcel = () => {
-    const rows = filteredAnnouncements.map((a) => ({
-      ID: a.id,
-      'Judul Surat Edaran': a.title,
-      'Nama Berkas PDF': a.fileName || '-',
-      'Ukuran Berkas': a.fileSize || '-',
-      Disematkan: a.isPinned ? 'Ya' : 'Tidak',
-      'Tanggal Rilis': a.publishedAt || '-',
-      Uraian: a.content,
-    }));
-    exportToExcel(rows, 'Daftar_Pengumuman_Resmi_LPH_UIN_SGD', 'Surat Edaran');
-    addAuditLog('Export pengumuman resmi ke Excel (.xlsx)', 'Semua Pengumuman', 'UPDATE');
-  };
-
   const handleExportGalleryExcel = () => {
     const rows = filteredGallery.map((g) => ({
       ID: g.id,
@@ -1824,6 +1741,8 @@ export const AdminDashboard: React.FC = () => {
   const handleExportComplaintsExcel = () => {
     const rows = filteredComplaints.map((c) => ({
       'Kode Tiket': c.ticketCode,
+      'Kode Pelanggan': c.customerCode || '-',
+      'Perusahaan / Usaha': c.companyName || '-',
       'Nama Pelapor': c.name,
       Kontak: c.contact,
       'Media Kontak': c.contactType,
@@ -1963,8 +1882,8 @@ export const AdminDashboard: React.FC = () => {
               <div className="font-extrabold text-xs text-white truncate leading-tight">LPH UIN SGD</div>
               <div className="text-[10px] text-[#F5D32F] font-bold truncate leading-tight">
                 {activeTab === 'OVERVIEW' && 'Dashboard Ringkasan'}
+                {activeTab === 'ACHIEVEMENTS' && 'Capaian & Statistik'}
                 {activeTab === 'NEWS' && 'Berita & Artikel'}
-                {activeTab === 'ANNOUNCEMENTS' && 'Pengumuman PDF'}
                 {activeTab === 'GALLERY' && 'Galeri Kegiatan'}
                 {activeTab === 'MEDIA' && 'Pustaka Media'}
                 {activeTab === 'COMPLAINTS' && 'Tiket Pengaduan'}
@@ -2052,8 +1971,8 @@ export const AdminDashboard: React.FC = () => {
 
             {[
               { id: 'OVERVIEW', label: 'Ringkasan Eksekutif', icon: LayoutDashboard },
+              { id: 'ACHIEVEMENTS', label: 'Capaian & Statistik', icon: TrendingUp },
               { id: 'NEWS', label: 'Kanal Berita & Rilis', icon: Newspaper, count: newsList.length },
-              { id: 'ANNOUNCEMENTS', label: 'Pengumuman Resmi', icon: Bell, count: announcements.length },
               { id: 'GALLERY', label: 'Galeri Dokumentasi', icon: ImageIcon, count: galleryList.length },
               { id: 'MEDIA', label: 'Pustaka Media', icon: FolderOpen, count: mediaList.length },
             ].map((item) => {
@@ -2200,8 +2119,8 @@ export const AdminDashboard: React.FC = () => {
                 <Breadcrumbs.Item>
                   <span className="text-[#6B18A8] font-bold">
                     {activeTab === 'OVERVIEW' && 'Dashboard Ringkasan'}
+                    {activeTab === 'ACHIEVEMENTS' && 'Capaian & Statistik Layanan'}
                     {activeTab === 'NEWS' && (postViewMode === 'EDITOR' ? 'Editor Berita TinyMCE' : 'Berita & Artikel Publikasi')}
-                    {activeTab === 'ANNOUNCEMENTS' && 'Pengumuman Resmi BPJPH & LPH'}
                     {activeTab === 'GALLERY' && 'Galeri Dokumentasi Kegiatan'}
                     {activeTab === 'MEDIA' && 'Pustaka Aset & Media'}
                     {activeTab === 'COMPLAINTS' && 'Tiket Layanan Pengaduan'}
@@ -2217,8 +2136,8 @@ export const AdminDashboard: React.FC = () => {
 
               <h2 className="text-xl sm:text-2xl lg:text-3xl font-black text-[#292333] tracking-tight break-words">
                 {activeTab === 'OVERVIEW' && 'Dashboard Manajemen LPH UIN SGD'}
+                {activeTab === 'ACHIEVEMENTS' && 'Capaian Beranda & Statistik Kinerja LPH'}
                 {activeTab === 'NEWS' && (postViewMode === 'EDITOR' ? (editingPostId ? 'Edit Artikel Berita' : 'Tulis Berita Baru dengan TinyMCE') : 'Manajemen Berita & Artikel')}
-                {activeTab === 'ANNOUNCEMENTS' && 'Pengumuman & Surat Edaran Resmi (PDF)'}
                 {activeTab === 'GALLERY' && 'Dokumentasi Galeri Kegiatan Lapangan & Lab'}
                 {activeTab === 'MEDIA' && 'Pustaka Foto & Berkas Media'}
                 {activeTab === 'COMPLAINTS' && 'Pusat Penanganan Tiket Pengaduan'}
@@ -2234,24 +2153,26 @@ export const AdminDashboard: React.FC = () => {
             {/* Quick action button depending on Tab */}
             <div className="flex items-center gap-2 flex-wrap">
               {activeTab === 'NEWS' && postViewMode === 'LIST' && (
-                <Button
-                  variant="primary"
-                  onPress={handleOpenNewPost}
-                  className="w-full sm:w-auto bg-[#6B18A8] text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center justify-center gap-1.5 shadow-md shadow-purple-950/20 cursor-pointer"
-                >
-                  <Plus className="w-4 h-4 text-[#F5D32F]" />
-                  <span>Tulis Berita (TinyMCE)</span>
-                </Button>
-              )}
-              {activeTab === 'ANNOUNCEMENTS' && (
-                <Button
-                  variant="primary"
-                  onPress={handleOpenNewAnnouncement}
-                  className="w-full sm:w-auto bg-[#6B18A8] text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center justify-center gap-1.5 shadow-md shadow-purple-950/20 cursor-pointer"
-                >
-                  <Plus className="w-4 h-4 text-[#F5D32F]" />
-                  <span>Upload Surat Edaran (PDF)</span>
-                </Button>
+                <>
+                  {newsList.length > 0 && (
+                    <Button
+                      variant="outline"
+                      onPress={handleClearAllNews}
+                      className="w-full sm:w-auto border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-bold px-3.5 py-2.5 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Kosongkan Daftar</span>
+                    </Button>
+                  )}
+                  <Button
+                    variant="primary"
+                    onPress={handleOpenNewPost}
+                    className="w-full sm:w-auto bg-[#6B18A8] text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center justify-center gap-1.5 shadow-md shadow-purple-950/20 cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4 text-[#F5D32F]" />
+                    <span>Tulis Berita (TinyMCE)</span>
+                  </Button>
+                </>
               )}
               {activeTab === 'GALLERY' && (
                 <Button
@@ -2292,11 +2213,11 @@ export const AdminDashboard: React.FC = () => {
                     linkTab: 'NEWS',
                   },
                   {
-                    title: 'Surat Edaran & SK',
-                    value: announcements.length,
-                    desc: 'Lampiran PDF resmi',
-                    icon: Bell,
-                    linkTab: 'ANNOUNCEMENTS',
+                    title: 'Capaian Beranda',
+                    value: '4 Kartu',
+                    desc: 'Statistik & kinerja LPH',
+                    icon: TrendingUp,
+                    linkTab: 'ACHIEVEMENTS',
                   },
                   {
                     title: 'Aduan Ditangani',
@@ -2415,6 +2336,14 @@ export const AdminDashboard: React.FC = () => {
                 </Card>
               </div>
             </div>
+          )}
+
+          {activeTab === 'ACHIEVEMENTS' && (
+            <AchievementsTab
+              onLogAudit={(action, target) => {
+                addAuditLog(action, target, 'UPDATE');
+              }}
+            />
           )}
 
           {/* -------------------------------------------------------------
@@ -3085,172 +3014,6 @@ export const AdminDashboard: React.FC = () => {
           )}
 
           {/* -------------------------------------------------------------
-              TAB 3: ANNOUNCEMENTS MANAGEMENT (WITH PDF UPLOAD & EDIT)
-          ------------------------------------------------------------- */}
-          {activeTab === 'ANNOUNCEMENTS' && (
-            <Card className="bg-white rounded-3xl border border-[#C9A5E8]/30 shadow-xs p-6 space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <h3 className="text-base font-bold text-[#292333] flex items-center gap-2">
-                    <Bell className="w-4 h-4 text-[#6B18A8]" />
-                    <span>Surat Edaran, SK Penetapan Tarif &amp; Dokumen Resmi (PDF)</span>
-                  </h3>
-                  <p className="text-xs text-neutral-500">
-                    Setiap dokumen surat edaran wajib memiliki tautan unduh berkas PDF yang valid untuk masyarakat.
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2 flex-wrap">
-                  <Button
-                    variant="outline"
-                    onPress={handleExportAnnouncementsExcel}
-                    className="border-emerald-300 text-emerald-800 bg-emerald-50/50 hover:bg-emerald-100 text-xs font-bold rounded-xl px-3.5 py-2 flex items-center gap-1.5"
-                  >
-                    <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>Export ke Excel (.xlsx)</span>
-                  </Button>
-                  <Button
-                    variant="primary"
-                    onPress={handleOpenNewAnnouncement}
-                    className="bg-[#6B18A8] text-white text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1.5"
-                  >
-                    <Plus className="w-4 h-4 text-[#F5D32F]" />
-                    <span>Upload Surat Edaran (PDF)</span>
-                  </Button>
-                </div>
-              </div>
-
-              {/* Filter Controls Bar */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-2xl bg-[#FAF7FD] border border-[#C9A5E8]/30">
-                <div className="relative">
-                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
-                  <Input
-                    placeholder="Cari judul surat edaran atau nomor berkas..."
-                    value={announcementSearch}
-                    onChange={(e) => {
-                      setAnnouncementSearch(e.target.value);
-                      setAnnouncementPage(1);
-                    }}
-                    className="pl-9 text-xs rounded-xl w-full"
-                  />
-                </div>
-                <div>
-                  <select
-                    value={announcementStatus}
-                    onChange={(e) => {
-                      setAnnouncementStatus(e.target.value);
-                      setAnnouncementPage(1);
-                    }}
-                    className="w-full p-2 rounded-xl border border-neutral-300 text-xs bg-white font-bold"
-                  >
-                    <option value="ALL">Semua Surat Edaran</option>
-                    <option value="PINNED">Hanya yang Disematkan (Pinned)</option>
-                    <option value="REGULAR">Surat Edaran Reguler</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Announcements Table */}
-              <Table variant="secondary" className="w-full">
-                <Table.ScrollContainer className="w-full overflow-x-auto">
-                  <Table.Content aria-label="Daftar Pengumuman Resmi">
-                    <Table.Header>
-                      <Table.Column isRowHeader>Nama Dokumen / Surat Edaran</Table.Column>
-                      <Table.Column>Lampiran File PDF</Table.Column>
-                      <Table.Column>Status</Table.Column>
-                      <Table.Column>Tanggal</Table.Column>
-                      <Table.Column className="text-right">Aksi</Table.Column>
-                    </Table.Header>
-                    <Table.Body>
-                      {paginatedAnnouncements.map((ann) => (
-                        <Table.Row key={ann.id} className="border-b border-neutral-100 hover:bg-[#FAF7FD]/50">
-                          <Table.Cell className="py-3.5 max-w-md">
-                            <span className="font-bold text-neutral-800 text-xs block">
-                              {ann.title}
-                            </span>
-                            <span className="text-[11px] text-neutral-500 block mt-0.5 line-clamp-1">
-                              {ann.content}
-                            </span>
-                          </Table.Cell>
-                          <Table.Cell>
-                            {ann.fileName ? (
-                              <div className="flex items-center gap-2">
-                                <a
-                                  href={ann.fileUrl || `/assets/docs/${ann.fileName}`}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  download={ann.fileName}
-                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-50 text-[#6B18A8] hover:bg-[#6B18A8] hover:text-white transition-all text-xs font-mono font-bold border border-[#C9A5E8]/40"
-                                  title="Klik untuk membuka atau mengunduh berkas PDF"
-                                >
-                                  <FileText className="w-3.5 h-3.5" />
-                                  <span>{ann.fileName}</span>
-                                  <Download className="w-3 h-3 ml-0.5" />
-                                </a>
-                                <span className="text-[10px] text-neutral-400 font-mono">
-                                  {ann.fileSize || '1.2 MB'}
-                                </span>
-                              </div>
-                            ) : (
-                              <span className="text-xs text-rose-500 italic">Tidak ada lampiran PDF</span>
-                            )}
-                          </Table.Cell>
-                          <Table.Cell>
-                            <Chip
-                              size="sm"
-                              className={cn(
-                                'font-bold text-[10px]',
-                                ann.isPinned
-                                  ? 'bg-[#FFF7D1] text-[#713f12] border border-[#F5D32F]'
-                                  : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                              )}
-                            >
-                              {ann.isPinned ? 'DISEMATKAN' : 'AKTIF'}
-                            </Chip>
-                          </Table.Cell>
-                          <Table.Cell className="text-xs text-neutral-500 whitespace-nowrap">
-                            {ann.publishedAt}
-                          </Table.Cell>
-                          <Table.Cell className="text-right">
-                            <div className="flex items-center justify-end gap-1">
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onPress={() => handleOpenEditAnnouncement(ann)}
-                                className="text-[#6B18A8] hover:bg-[#F5EDFB] p-1.5 rounded-lg flex items-center gap-1 text-xs font-bold"
-                              >
-                                <Edit3 className="w-3.5 h-3.5" />
-                                <span>Edit</span>
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onPress={() => handleDeleteAnnouncement(ann.id)}
-                                className="text-rose-500 hover:text-rose-700 hover:bg-rose-50 p-1.5 rounded-lg"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </Button>
-                            </div>
-                          </Table.Cell>
-                        </Table.Row>
-                      ))}
-                    </Table.Body>
-                  </Table.Content>
-                </Table.ScrollContainer>
-              </Table>
-
-              {/* HeroUI Pagination */}
-              {renderPaginationControls(
-                announcementPage,
-                announcementTotalPages,
-                filteredAnnouncements.length,
-                'surat edaran',
-                setAnnouncementPage
-              )}
-            </Card>
-          )}
-
-          {/* -------------------------------------------------------------
               TAB 4: ACTIVITY GALLERY MANAGEMENT (WITH EDIT & FILTER)
           ------------------------------------------------------------- */}
           {activeTab === 'GALLERY' && (
@@ -3684,141 +3447,319 @@ export const AdminDashboard: React.FC = () => {
           )}
 
           {/* -------------------------------------------------------------
-              TAB 6: COMPLAINTS & WHISTLEBLOWING (WITH PAGINATION & EXCEL)
+              TAB 6: COMPLAINTS & CUSTOMER CODES (NO ANONYMOUS, VERIFIED CUSTOMER CODE REQUIRED)
           ------------------------------------------------------------- */}
           {activeTab === 'COMPLAINTS' && (
-            <Card className="bg-white rounded-3xl border border-[#C9A5E8]/30 shadow-xs p-6 space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-6">
+              {/* Sub-tab Switcher Card */}
+              <Card className="bg-white rounded-3xl border border-[#C9A5E8]/30 shadow-xs p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <h3 className="text-base font-bold text-[#292333] flex items-center gap-2">
                     <ShieldAlert className="w-4 h-4 text-[#6B18A8]" />
-                    <span>Pusat Tiket Pengaduan &amp; Whistleblowing Layanan</span>
+                    <span>Pusat Tiket Pengaduan &amp; Akses Kode Pelanggan</span>
                   </h3>
-                  <p className="text-xs text-neutral-500">
-                    Kawal integritas layanan publik, bebas gratifikasi dan pungli di lingkungan LPH UIN SGD.
+                  <p className="text-xs text-neutral-500 mt-0.5">
+                    Pelapor wajib memverifikasi <strong>Kode Pelanggan resmi</strong> (tanpa laporan anonim). Kelola tiket masuk dan buat kode pelanggan baru di sini.
                   </p>
                 </div>
 
-                <Button
-                  variant="outline"
-                  onPress={handleExportComplaintsExcel}
-                  className="border-emerald-300 text-emerald-800 bg-emerald-50/50 hover:bg-emerald-100 text-xs font-bold rounded-xl px-3.5 py-2 flex items-center gap-1.5"
-                >
-                  <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Export ke Excel (.xlsx)</span>
-                </Button>
-              </div>
-
-              {/* Filter Controls Bar */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-2xl bg-[#FAF7FD] border border-[#C9A5E8]/30">
-                <div className="relative">
-                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
-                  <Input
-                    placeholder="Cari kode tiket, nama pelapor, atau isi keluhan..."
-                    value={complaintSearch}
-                    onChange={(e) => {
-                      setComplaintSearch(e.target.value);
-                      setComplaintPage(1);
-                    }}
-                    className="pl-9 text-xs rounded-xl w-full"
-                  />
-                </div>
-                <div>
-                  <select
-                    value={complaintStatus}
-                    onChange={(e) => {
-                      setComplaintStatus(e.target.value);
-                      setComplaintPage(1);
-                    }}
-                    className="w-full p-2 rounded-xl border border-neutral-300 text-xs bg-white font-bold"
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Button
+                    type="button"
+                    variant={complaintSubTab === 'TICKETS' ? 'primary' : 'outline'}
+                    onPress={() => setComplaintSubTab('TICKETS')}
+                    className={
+                      complaintSubTab === 'TICKETS'
+                        ? 'bg-[#6B18A8] text-white text-xs font-bold rounded-xl px-4 py-2 cursor-pointer'
+                        : 'border-[#C9A5E8] text-neutral-700 text-xs font-bold rounded-xl px-4 py-2 cursor-pointer'
+                    }
                   >
-                    <option value="ALL">Semua Status Tiket</option>
-                    <option value="RECEIVED">RECEIVED (Menunggu Verifikator)</option>
-                    <option value="IN_PROGRESS">IN_PROGRESS (Sedang Ditangani)</option>
-                    <option value="RESOLVED">RESOLVED (Selesai)</option>
-                  </select>
+                    <ShieldAlert className="w-3.5 h-3.5 mr-1.5" />
+                    Tiket Pengaduan ({complaints.length})
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={complaintSubTab === 'CUSTOMER_CODES' ? 'primary' : 'outline'}
+                    onPress={() => setComplaintSubTab('CUSTOMER_CODES')}
+                    className={
+                      complaintSubTab === 'CUSTOMER_CODES'
+                        ? 'bg-[#6B18A8] text-white text-xs font-bold rounded-xl px-4 py-2 cursor-pointer'
+                        : 'border-[#C9A5E8] text-neutral-700 text-xs font-bold rounded-xl px-4 py-2 cursor-pointer'
+                    }
+                  >
+                    <KeyRound className="w-3.5 h-3.5 mr-1.5 text-[#F5D32F]" />
+                    Kode Pelanggan ({customerCodes.filter((c) => c.isActive).length} Aktif)
+                  </Button>
                 </div>
-              </div>
+              </Card>
 
-              <Table variant="secondary" className="w-full">
-                <Table.ScrollContainer className="w-full overflow-x-auto">
-                  <Table.Content aria-label="Daftar Tiket Pengaduan">
-                    <Table.Header>
-                      <Table.Column isRowHeader>Kode Tiket</Table.Column>
-                      <Table.Column>Pelapor &amp; Kontak</Table.Column>
-                      <Table.Column>Kategori</Table.Column>
-                      <Table.Column>Uraian Pengaduan</Table.Column>
-                      <Table.Column>Status</Table.Column>
-                      <Table.Column className="text-right">Tindak Lanjut</Table.Column>
-                    </Table.Header>
-                    <Table.Body>
-                      {paginatedComplaints.map((comp) => (
-                        <Table.Row key={comp.id} className="border-b border-neutral-100 hover:bg-[#FAF7FD]/50">
-                          <Table.Cell className="font-mono font-black text-xs text-[#6B18A8] whitespace-nowrap">
-                            {comp.ticketCode}
-                          </Table.Cell>
-                          <Table.Cell>
-                            <span className="text-xs font-bold text-neutral-800 block">
-                              {comp.name}
-                            </span>
-                            <span className="text-[10px] text-neutral-400 block font-mono">
-                              {comp.contact} ({comp.contactType})
-                            </span>
-                          </Table.Cell>
-                          <Table.Cell>
-                            <Chip size="sm" className="bg-[#FAF7FD] text-[#6B18A8] border border-[#C9A5E8]/60 font-bold text-[10px]">
-                              {comp.category}
-                            </Chip>
-                          </Table.Cell>
-                          <Table.Cell className="text-xs text-neutral-600 max-w-sm">
-                            <p className="line-clamp-2">{comp.description}</p>
-                            {comp.adminReply && (
-                              <div className="mt-1 text-[11px] text-emerald-800 bg-emerald-50 p-2 rounded-lg border border-emerald-100 font-medium">
-                                <strong>Respon Petugas:</strong> {comp.adminReply}
-                              </div>
-                            )}
-                          </Table.Cell>
-                          <Table.Cell>
-                            <Chip
-                              size="sm"
-                              className={cn(
-                                'font-bold text-[10px]',
-                                comp.status === 'RESOLVED'
-                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                  : comp.status === 'IN_PROGRESS'
-                                    ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                                    : 'bg-rose-50 text-rose-700 border border-rose-200'
-                              )}
-                            >
-                              {comp.status}
-                            </Chip>
-                          </Table.Cell>
-                          <Table.Cell className="text-right">
-                            <Button
-                              size="sm"
-                              variant="primary"
-                              onPress={() => handleOpenComplaintModal(comp)}
-                              className="bg-[#6B18A8] text-white text-xs font-bold px-3 py-1.5 rounded-xl whitespace-nowrap"
-                            >
-                              Tindak Lanjuti
-                            </Button>
-                          </Table.Cell>
-                        </Table.Row>
-                      ))}
-                    </Table.Body>
-                  </Table.Content>
-                </Table.ScrollContainer>
-              </Table>
+              {complaintSubTab === 'TICKETS' ? (
+                <Card className="bg-white rounded-3xl border border-[#C9A5E8]/30 shadow-xs p-6 space-y-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                      <h4 className="text-sm sm:text-base font-bold text-[#292333]">
+                        Daftar Tiket Pengaduan Terverifikasi
+                      </h4>
+                      <p className="text-xs text-neutral-500">
+                        Setiap pengaduan terhubung langsung dengan Kode Pelanggan yang terdaftar oleh Admin LPH UIN SGD.
+                      </p>
+                    </div>
 
-              {/* HeroUI Pagination */}
-              {renderPaginationControls(
-                complaintPage,
-                complaintTotalPages,
-                filteredComplaints.length,
-                'tiket aduan',
-                setComplaintPage
+                    <Button
+                      variant="outline"
+                      onPress={handleExportComplaintsExcel}
+                      className="border-emerald-300 text-emerald-800 bg-emerald-50/50 hover:bg-emerald-100 text-xs font-bold rounded-xl px-3.5 py-2 flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Export ke Excel (.xlsx)</span>
+                    </Button>
+                  </div>
+
+                  {/* Filter Controls Bar */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-2xl bg-[#FAF7FD] border border-[#C9A5E8]/30">
+                    <div className="relative">
+                      <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
+                      <Input
+                        placeholder="Cari kode tiket, kode pelanggan, nama pelapor..."
+                        value={complaintSearch}
+                        onChange={(e) => {
+                          setComplaintSearch(e.target.value);
+                          setComplaintPage(1);
+                        }}
+                        className="pl-9 text-xs rounded-xl w-full"
+                      />
+                    </div>
+                    <div>
+                      <select
+                        value={complaintStatus}
+                        onChange={(e) => {
+                          setComplaintStatus(e.target.value);
+                          setComplaintPage(1);
+                        }}
+                        className="w-full p-2 rounded-xl border border-neutral-300 text-xs bg-white font-bold"
+                      >
+                        <option value="ALL">Semua Status Tiket</option>
+                        <option value="RECEIVED">RECEIVED (Menunggu Verifikator)</option>
+                        <option value="IN_PROGRESS">IN_PROGRESS (Sedang Ditangani)</option>
+                        <option value="RESOLVED">RESOLVED (Selesai)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <Table variant="secondary" className="w-full">
+                    <Table.ScrollContainer className="w-full overflow-x-auto">
+                      <Table.Content aria-label="Daftar Tiket Pengaduan">
+                        <Table.Header>
+                          <Table.Column isRowHeader>Kode Tiket</Table.Column>
+                          <Table.Column>Kode Pelanggan</Table.Column>
+                          <Table.Column>Pelapor &amp; Kontak</Table.Column>
+                          <Table.Column>Kategori</Table.Column>
+                          <Table.Column>Uraian Pengaduan</Table.Column>
+                          <Table.Column>Status</Table.Column>
+                          <Table.Column className="text-right">Tindak Lanjut</Table.Column>
+                        </Table.Header>
+                        <Table.Body>
+                          {paginatedComplaints.map((comp) => (
+                            <Table.Row key={comp.id} className="border-b border-neutral-100 hover:bg-[#FAF7FD]/50">
+                              <Table.Cell className="font-mono font-black text-xs text-[#6B18A8] whitespace-nowrap">
+                                {comp.ticketCode}
+                              </Table.Cell>
+                              <Table.Cell className="whitespace-nowrap">
+                                <Chip size="sm" className="bg-[#FFF7D1] text-[#713f12] border border-[#F5D32F] font-mono font-bold text-[10px]">
+                                  {comp.customerCode || 'PLG-LEGACY'}
+                                </Chip>
+                              </Table.Cell>
+                              <Table.Cell>
+                                <span className="text-xs font-bold text-neutral-800 block">
+                                  {comp.name}
+                                </span>
+                                {comp.companyName && (
+                                  <span className="text-[10px] font-semibold text-[#6B18A8] block">
+                                    {comp.companyName}
+                                  </span>
+                                )}
+                                <span className="text-[10px] text-neutral-400 block font-mono">
+                                  {comp.contact} ({comp.contactType})
+                                </span>
+                              </Table.Cell>
+                              <Table.Cell>
+                                <Chip size="sm" className="bg-[#FAF7FD] text-[#6B18A8] border border-[#C9A5E8]/60 font-bold text-[10px]">
+                                  {comp.category}
+                                </Chip>
+                              </Table.Cell>
+                              <Table.Cell className="text-xs text-neutral-600 max-w-sm">
+                                <p className="line-clamp-2">{comp.description}</p>
+                                {comp.adminReply && (
+                                  <div className="mt-1 text-[11px] text-emerald-800 bg-emerald-50 p-2 rounded-lg border border-emerald-100 font-medium">
+                                    <strong>Respon Petugas:</strong> {comp.adminReply}
+                                  </div>
+                                )}
+                              </Table.Cell>
+                              <Table.Cell>
+                                <Chip
+                                  size="sm"
+                                  className={cn(
+                                    'font-bold text-[10px]',
+                                    comp.status === 'RESOLVED'
+                                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                      : comp.status === 'IN_PROGRESS'
+                                        ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                                        : 'bg-rose-50 text-rose-700 border border-rose-200'
+                                  )}
+                                >
+                                  {comp.status}
+                                </Chip>
+                              </Table.Cell>
+                              <Table.Cell className="text-right">
+                                <Button
+                                  size="sm"
+                                  variant="primary"
+                                  onPress={() => handleOpenComplaintModal(comp)}
+                                  className="bg-[#6B18A8] text-white text-xs font-bold px-3 py-1.5 rounded-xl whitespace-nowrap cursor-pointer"
+                                >
+                                  Tindak Lanjuti
+                                </Button>
+                              </Table.Cell>
+                            </Table.Row>
+                          ))}
+                        </Table.Body>
+                      </Table.Content>
+                    </Table.ScrollContainer>
+                  </Table>
+
+                  {/* HeroUI Pagination */}
+                  {renderPaginationControls(
+                    complaintPage,
+                    complaintTotalPages,
+                    filteredComplaints.length,
+                    'tiket aduan',
+                    setComplaintPage
+                  )}
+                </Card>
+              ) : (
+                <Card className="bg-white rounded-3xl border border-[#C9A5E8]/30 shadow-xs p-6 space-y-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                      <h4 className="text-sm sm:text-base font-bold text-[#292333] flex items-center gap-2">
+                        <KeyRound className="w-4 h-4 text-[#6B18A8]" />
+                        <span>Manajemen Kode Pelanggan Terdaftar</span>
+                      </h4>
+                      <p className="text-xs text-neutral-500 mt-0.5">
+                        Buat dan bagikan Kode Pelanggan kepada pelaku usaha. Hanya kode aktif yang dapat mengakses formulir pengaduan di{' '}
+                        <a href="/layanan/pengaduan" target="_blank" rel="noopener noreferrer" className="text-[#6B18A8] font-bold underline">
+                          /layanan/pengaduan
+                        </a>.
+                      </p>
+                    </div>
+
+                    <Button
+                      variant="primary"
+                      onPress={handleOpenAddCustomerCode}
+                      className="bg-[#6B18A8] hover:bg-[#58138a] text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-md shadow-purple-950/20"
+                    >
+                      <Plus className="w-3.5 h-3.5 text-[#F5D32F]" />
+                      <span>Buat Kode Pelanggan</span>
+                    </Button>
+                  </div>
+
+                  {/* Search Customer Code */}
+                  <div className="p-4 rounded-2xl bg-[#FAF7FD] border border-[#C9A5E8]/30">
+                    <div className="relative">
+                      <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
+                      <Input
+                        placeholder="Cari kode pelanggan, nama perusahaan, atau nama PIC..."
+                        value={customerCodeSearch}
+                        onChange={(e) => setCustomerCodeSearch(e.target.value)}
+                        className="pl-9 text-xs rounded-xl w-full bg-white"
+                      />
+                    </div>
+                  </div>
+
+                  <Table variant="secondary" className="w-full">
+                    <Table.ScrollContainer className="w-full overflow-x-auto">
+                      <Table.Content aria-label="Daftar Kode Pelanggan LPH">
+                        <Table.Header>
+                          <Table.Column isRowHeader>Kode Pelanggan</Table.Column>
+                          <Table.Column>Nama Usaha / Perusahaan</Table.Column>
+                          <Table.Column>PIC &amp; Kontak</Table.Column>
+                          <Table.Column>Skema Layanan</Table.Column>
+                          <Table.Column>Status Akses</Table.Column>
+                          <Table.Column className="text-right">Aksi</Table.Column>
+                        </Table.Header>
+                        <Table.Body>
+                          {filteredCustomerCodes.map((cust) => (
+                            <Table.Row key={cust.id} className="border-b border-neutral-100 hover:bg-[#FAF7FD]/50">
+                              <Table.Cell className="whitespace-nowrap">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="px-2.5 py-1 rounded-lg bg-[#FFF7D1] border border-[#F5D32F] font-mono font-black text-xs text-[#3B074A]">
+                                    {cust.code}
+                                  </span>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onPress={() => handleCopyCustomerCode(cust.code)}
+                                    className="px-2 py-1 text-[10px] rounded-lg border-neutral-200 cursor-pointer"
+                                    aria-label={`Salin ${cust.code}`}
+                                  >
+                                    {copiedCustomerCode === cust.code ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3 text-neutral-500" />}
+                                  </Button>
+                                </div>
+                              </Table.Cell>
+                              <Table.Cell>
+                                <span className="text-xs font-bold text-neutral-800 block">{cust.companyName}</span>
+                                {cust.notes && <span className="text-[11px] text-neutral-400 block">{cust.notes}</span>}
+                              </Table.Cell>
+                              <Table.Cell>
+                                <span className="text-xs font-semibold text-neutral-800 block">{cust.picName}</span>
+                                <span className="text-[10px] font-mono text-neutral-500 block">{cust.contact}</span>
+                              </Table.Cell>
+                              <Table.Cell>
+                                <Chip size="sm" className="bg-[#FAF7FD] text-[#6B18A8] border border-[#C9A5E8]/60 font-bold text-[10px]">
+                                  {cust.scheme}
+                                </Chip>
+                              </Table.Cell>
+                              <Table.Cell>
+                                <Chip
+                                  size="sm"
+                                  className={
+                                    cust.isActive
+                                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[10px]'
+                                      : 'bg-neutral-100 text-neutral-500 border border-neutral-200 font-bold text-[10px]'
+                                  }
+                                >
+                                  {cust.isActive ? 'AKTIF (Bisa Mengisi)' : 'NONAKTIF'}
+                                </Chip>
+                              </Table.Cell>
+                              <Table.Cell className="text-right">
+                                <div className="inline-flex items-center gap-1.5">
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onPress={() => handleToggleCustomerCode(cust)}
+                                    className="text-[11px] font-bold px-2.5 py-1 rounded-xl border-[#C9A5E8] text-[#6B18A8] cursor-pointer"
+                                  >
+                                    {cust.isActive ? 'Nonaktifkan' : 'Aktifkan'}
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onPress={() => handleDeleteCustomerCode(cust)}
+                                    className="text-[11px] font-bold px-2 py-1 rounded-xl border-rose-200 text-rose-600 hover:bg-rose-50 cursor-pointer"
+                                    aria-label={`Hapus ${cust.code}`}
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </Button>
+                                </div>
+                              </Table.Cell>
+                            </Table.Row>
+                          ))}
+                        </Table.Body>
+                      </Table.Content>
+                    </Table.ScrollContainer>
+                  </Table>
+                </Card>
               )}
-            </Card>
+            </div>
           )}
 
           {/* -------------------------------------------------------------
@@ -4079,7 +4020,7 @@ export const AdminDashboard: React.FC = () => {
             <BackupManagerTab
               currentData={{
                 newsList,
-                announcements,
+                announcements: [],
                 galleryList,
                 complaints,
                 surveys,
@@ -4418,133 +4359,6 @@ export const AdminDashboard: React.FC = () => {
           MODALS: HEROUI V3 MODAL DIALOGS
       ------------------------------------------------------------- */}
 
-      {/* MODAL: TAMBAH / EDIT PENGUMUMAN DENGAN UPLOAD PDF */}
-      <Modal.Backdrop
-        isOpen={modalType === 'ADD_ANNOUNCEMENT' || modalType === 'EDIT_ANNOUNCEMENT'}
-        onOpenChange={(open) => !open && setModalType(null)}
-      >
-        <Modal.Container placement="center">
-          <Modal.Dialog className="w-[95vw] sm:max-w-xl max-h-[90vh] flex flex-col p-0 overflow-hidden rounded-3xl bg-white border border-[#C9A5E8]/40 shadow-2xl">
-            <Modal.CloseTrigger />
-            <form onSubmit={handleSaveAnnouncement} className="flex flex-col max-h-[90vh]">
-              <Modal.Header className="p-4 sm:p-6 bg-gradient-to-r from-[#FAF7FD] to-white border-b border-[#C9A5E8]/30 shrink-0">
-                <Modal.Heading className="text-base sm:text-lg font-black text-[#292333] flex items-center gap-2">
-                  <FileText className="w-5 h-5 text-[#6B18A8]" />
-                  <span>
-                    {editingAnnouncementId
-                      ? 'Edit Surat Edaran & Dokumen PDF'
-                      : 'Upload & Terbitkan Surat Edaran Resmi (PDF)'}
-                  </span>
-                </Modal.Heading>
-              </Modal.Header>
-              <Modal.Body className="p-4 sm:p-6 space-y-4 overflow-y-auto">
-                <div>
-                  <label className="block text-xs font-bold text-neutral-700 uppercase mb-1">
-                    Judul Pengumuman / Nomor Surat Edaran
-                  </label>
-                  <Input
-                    value={announcementForm.title}
-                    onChange={(e) => setAnnouncementForm({ ...announcementForm, title: e.target.value })}
-                    required
-                    placeholder="Contoh: Surat Edaran Penyesuaian Jadwal Fatwa Halal..."
-                    className="w-full text-xs"
-                  />
-                </div>
-
-                {/* PDF File Upload Zone */}
-                <div>
-                  <label className="block text-xs font-bold text-neutral-700 uppercase mb-1">
-                    Unggah Berkas Lampiran PDF (Wajib Ada Link / File)
-                  </label>
-                  <div className="border-2 border-dashed border-[#C9A5E8]/60 hover:border-[#6B18A8] transition-colors rounded-2xl p-4 bg-[#FAF7FD]/50 text-center">
-                    <input
-                      type="file"
-                      accept=".pdf,application/pdf"
-                      onChange={handlePdfFileUpload}
-                      id="pdf-file-input"
-                      className="hidden"
-                    />
-                    <label htmlFor="pdf-file-input" className="cursor-pointer block">
-                      <Upload className="w-6 h-6 text-[#6B18A8] mx-auto mb-1 opacity-80" />
-                      <span className="text-xs font-bold text-[#6B18A8] hover:underline">
-                        Pilih Berkas PDF dari Komputer
-                      </span>
-                      <span className="block text-[11px] text-neutral-500 mt-0.5">
-                        Maksimal ukuran file: 15 MB (.pdf)
-                      </span>
-                    </label>
-                  </div>
-
-                  {/* PDF Info Badge */}
-                  {announcementForm.fileName && (
-                    <div className="mt-2.5 p-3 rounded-xl bg-purple-50/70 border border-purple-200 flex items-center justify-between gap-3 text-xs">
-                      <div className="flex items-center gap-2 overflow-hidden">
-                        <FileText className="w-4 h-4 text-[#6B18A8] shrink-0" />
-                        <span className="font-bold text-neutral-800 truncate font-mono">
-                          {announcementForm.fileName}
-                        </span>
-                        {announcementForm.fileSize && (
-                          <span className="text-neutral-500 text-[11px] font-mono shrink-0">
-                            ({announcementForm.fileSize})
-                          </span>
-                        )}
-                      </div>
-
-                      {announcementForm.fileUrl && (
-                        <a
-                          href={announcementForm.fileUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          download={announcementForm.fileName}
-                          className="text-[#6B18A8] hover:text-[#58138c] font-bold text-[11px] flex items-center gap-1 shrink-0"
-                        >
-                          <Download className="w-3 h-3" />
-                          <span>Uji Unduh</span>
-                        </a>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-neutral-700 uppercase mb-1">
-                    Deskripsi Ringkas Dokumen
-                  </label>
-                  <TextArea
-                    value={announcementForm.content}
-                    onChange={(e) => setAnnouncementForm({ ...announcementForm, content: e.target.value })}
-                    rows={3}
-                    placeholder="Keterangan singkat mengenai substansi surat edaran..."
-                    className="w-full text-xs"
-                  />
-                </div>
-
-                <div className="flex items-center gap-2 pt-1">
-                  <input
-                    type="checkbox"
-                    id="pinned-checkbox"
-                    checked={announcementForm.isPinned}
-                    onChange={(e) => setAnnouncementForm({ ...announcementForm, isPinned: e.target.checked })}
-                    className="w-4 h-4 text-[#6B18A8] rounded-md border-neutral-300 focus:ring-[#6B18A8]"
-                  />
-                  <label htmlFor="pinned-checkbox" className="text-xs font-bold text-neutral-700 cursor-pointer">
-                    Sematkan di Bagian Teratas (Pinned Notice)
-                  </label>
-                </div>
-              </Modal.Body>
-              <Modal.Footer className="p-4 sm:p-6 bg-[#FAF7FD] border-t border-[#C9A5E8]/30 flex justify-end gap-2 shrink-0">
-                <Button variant="secondary" slot="close" className="text-xs font-bold rounded-xl px-4 py-2 cursor-pointer">
-                  Batal
-                </Button>
-                <Button type="submit" variant="primary" className="bg-[#6B18A8] text-white text-xs font-bold rounded-xl px-5 py-2 cursor-pointer">
-                  {editingAnnouncementId ? 'Simpan Perubahan' : 'Terbitkan Pengumuman (PDF)'}
-                </Button>
-              </Modal.Footer>
-            </form>
-          </Modal.Dialog>
-        </Modal.Container>
-      </Modal.Backdrop>
-
       {/* MODAL: TAMBAH / EDIT FOTO GALERI */}
       <Modal.Backdrop
         isOpen={modalType === 'ADD_GALLERY' || modalType === 'EDIT_GALLERY'}
@@ -4787,6 +4601,123 @@ export const AdminDashboard: React.FC = () => {
         </Modal.Container>
       </Modal.Backdrop>
 
+      {/* MODAL: BUAT KODE PELANGGAN BARU */}
+      <Modal.Backdrop isOpen={modalType === 'ADD_CUSTOMER_CODE'} onOpenChange={(open) => !open && setModalType(null)}>
+        <Modal.Container placement="center">
+          <Modal.Dialog className="w-[95vw] sm:max-w-lg max-h-[90vh] flex flex-col p-0 overflow-hidden rounded-3xl bg-white border border-[#C9A5E8]/40 shadow-2xl">
+            <Modal.CloseTrigger />
+            <form onSubmit={handleSaveCustomerCode} className="flex flex-col max-h-[90vh]">
+              <Modal.Header className="p-4 sm:p-6 bg-gradient-to-r from-[#FAF7FD] to-white border-b border-[#C9A5E8]/30 shrink-0">
+                <div className="flex items-center gap-2 mb-1">
+                  <Chip size="sm" className="bg-[#FFF7D1] text-[#713f12] border border-[#F5D32F] font-bold text-[10px]">
+                    Akses Pengaduan Pelanggan
+                  </Chip>
+                </div>
+                <Modal.Heading className="text-base sm:text-lg font-black text-[#292333]">
+                  Buat Kode Pelanggan Resmi
+                </Modal.Heading>
+              </Modal.Header>
+              <Modal.Body className="p-4 sm:p-6 space-y-4 overflow-y-auto">
+                <div>
+                  <label className="block text-xs font-bold text-neutral-700 uppercase mb-1">
+                    Kode Pelanggan Unik
+                  </label>
+                  <div className="flex gap-2">
+                    <Input
+                      value={customerCodeForm.code}
+                      onChange={(e) => setCustomerCodeForm({ ...customerCodeForm, code: e.target.value.toUpperCase() })}
+                      placeholder="Contoh: PLG-2026-004"
+                      required
+                      className="flex-1 font-mono uppercase text-xs font-bold"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onPress={() => setCustomerCodeForm({ ...customerCodeForm, code: generateNextCustomerCode(customerCodes) })}
+                      className="border-[#C9A5E8] text-[#6B18A8] text-xs font-bold px-3 rounded-xl cursor-pointer shrink-0"
+                    >
+                      Auto Generate
+                    </Button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-neutral-700 uppercase mb-1">
+                    Nama Usaha / Perusahaan
+                  </label>
+                  <Input
+                    value={customerCodeForm.companyName}
+                    onChange={(e) => setCustomerCodeForm({ ...customerCodeForm, companyName: e.target.value })}
+                    placeholder="Contoh: CV Maju Sejahtera Pangan"
+                    required
+                    className="w-full text-xs"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-neutral-700 uppercase mb-1">
+                      Nama PIC / Pelapor
+                    </label>
+                    <Input
+                      value={customerCodeForm.picName}
+                      onChange={(e) => setCustomerCodeForm({ ...customerCodeForm, picName: e.target.value })}
+                      placeholder="Nama penanggung jawab"
+                      required
+                      className="w-full text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-neutral-700 uppercase mb-1">
+                      Kontak (WA / Email)
+                    </label>
+                    <Input
+                      value={customerCodeForm.contact}
+                      onChange={(e) => setCustomerCodeForm({ ...customerCodeForm, contact: e.target.value })}
+                      placeholder="0812... / email@..."
+                      required
+                      className="w-full text-xs"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-neutral-700 uppercase mb-1">
+                    Skema Layanan / Keterangan
+                  </label>
+                  <Input
+                    value={customerCodeForm.scheme}
+                    onChange={(e) => setCustomerCodeForm({ ...customerCodeForm, scheme: e.target.value })}
+                    placeholder="Contoh: Audit Reguler / Uji Laboratorium"
+                    className="w-full text-xs"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-neutral-700 uppercase mb-1">
+                    Catatan Internal (Opsional)
+                  </label>
+                  <Input
+                    value={customerCodeForm.notes}
+                    onChange={(e) => setCustomerCodeForm({ ...customerCodeForm, notes: e.target.value })}
+                    placeholder="Lokasi usaha atau nomor registrasi SIHALAL"
+                    className="w-full text-xs"
+                  />
+                </div>
+              </Modal.Body>
+              <Modal.Footer className="p-4 sm:p-6 bg-[#FAF7FD] border-t border-[#C9A5E8]/30 flex justify-end gap-2 shrink-0">
+                <Button variant="secondary" slot="close" className="text-xs font-bold rounded-xl px-4 py-2 cursor-pointer">
+                  Batal
+                </Button>
+                <Button type="submit" variant="primary" className="bg-[#6B18A8] text-white text-xs font-bold rounded-xl px-5 py-2 cursor-pointer">
+                  Simpan Kode Pelanggan
+                </Button>
+              </Modal.Footer>
+            </form>
+          </Modal.Dialog>
+        </Modal.Container>
+      </Modal.Backdrop>
+
       {/* MODAL: RESPON TIKET PENGADUAN */}
       <Modal.Backdrop isOpen={modalType === 'EDIT_COMPLAINT'} onOpenChange={(open) => !open && setModalType(null)}>
         <Modal.Container placement="center">
@@ -4808,7 +4739,19 @@ export const AdminDashboard: React.FC = () => {
                   </Modal.Heading>
                 </Modal.Header>
                 <Modal.Body className="p-4 sm:p-6 space-y-4 overflow-y-auto">
-                  <div className="p-4 rounded-2xl bg-[#FAF7FD] border border-[#C9A5E8]/30 space-y-1">
+                  <div className="p-4 rounded-2xl bg-[#FAF7FD] border border-[#C9A5E8]/30 space-y-1.5">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      {selectedComplaint.customerCode && (
+                        <Chip size="sm" className="bg-[#FFF7D1] text-[#713f12] border border-[#F5D32F] font-mono font-bold text-[10px]">
+                          ID Pelanggan: {selectedComplaint.customerCode}
+                        </Chip>
+                      )}
+                      {selectedComplaint.companyName && (
+                        <span className="text-[11px] font-bold text-[#6B18A8]">
+                          {selectedComplaint.companyName}
+                        </span>
+                      )}
+                    </div>
                     <div className="text-xs font-bold text-neutral-800">
                       Pelapor: {selectedComplaint.name} ({selectedComplaint.contact})
                     </div>

@@ -78,8 +78,8 @@ export const ContactPage: React.FC = () => {
                     </p>
                     <p className="text-neutral-600 mt-0.5 leading-relaxed">
                       {isEn
-                        ? 'Integrated Campus Complex UIN Sunan Gunung Djati Bandung, Jl. Cimencrang, Gedebage, Bandung, West Java 40294 (Adjacent to Al-Jabbar Grand Mosque)'
-                        : 'Kawasan Kampus Terpadu UIN Sunan Gunung Djati Bandung, Jl. Cimencrang, Gedebage, Kota Bandung, Jawa Barat 40294 (Kawasan Masjid Raya Al-Jabbar)'}
+                        ? 'Integrated Campus Complex UIN Sunan Gunung Djati Bandung, Jl. Cimencrang, Gedebage, Bandung 40294 (Registered Office SK: Jl. A.H. Nasution No. 105 Cibiru, Bandung)'
+                        : 'Kawasan Kampus Terpadu UIN Sunan Gunung Djati Bandung, Jl. Cimencrang, Gedebage, Kota Bandung 40294 (Alamat Terdaftar SK: Jalan A.H. Nasution No. 105 Cibiru, Kota Bandung)'}
                     </p>
                   </div>
                 </div>
@@ -94,7 +94,9 @@ export const ContactPage: React.FC = () => {
                         +62 821-2649-3700
                       </a>
                     </p>
-                    <p className="text-neutral-600">{isEn ? 'Office Phone: (022) 7800525' : 'Telepon Kantor: (022) 7800525'}</p>
+                    <p className="text-neutral-600">
+                      {isEn ? 'Registered LPH Phone (SK): 08121462581 / Office: (022) 7800525' : 'Telepon LPH (SK): 08121462581 / Kantor: (022) 7800525'}
+                    </p>
                   </div>
                 </div>
 
@@ -102,8 +104,8 @@ export const ContactPage: React.FC = () => {
                   <Mail className="w-5 h-5 text-[#6b1282] shrink-0 mt-0.5" />
                   <div>
                     <h5 className="font-bold text-neutral-900">{isEn ? 'Official Email' : 'Email Resmi'}</h5>
-                    <a href="mailto:halal@uinsgd.ac.id" className="text-[#6b1282] hover:underline">
-                      halal@uinsgd.ac.id
+                    <a href="mailto:lph_halal@uinsgd.ac.id" className="text-[#6b1282] font-semibold hover:underline">
+                      lph_halal@uinsgd.ac.id
                     </a>
                   </div>
                 </div>

@@ -52,7 +52,7 @@ export const AboutPage: React.FC = () => {
       },
       {
         title: 'Collaborative Synergy',
-        desc: 'Fostering close partnerships with BPJPH, Ministry of Religious Affairs, KAN, MUI, regional agencies, and global universities.',
+        desc: 'Fostering close partnerships with BPJPH, Ministry of Religious Affairs, MUI, regional agencies, and global universities.',
         icon: <Award className="w-6 h-6 text-[#6b1282]" />,
         accent: 'border-purple-100 bg-white hover:bg-purple-50/20 text-[#6b1282]',
         spotlight: '#6b1282',
@@ -82,7 +82,7 @@ export const AboutPage: React.FC = () => {
       },
       {
         title: 'Sinergi Kolaboratif',
-        desc: 'Menjalin kemitraan erat bersama BPJPH, Kementerian Agama RI, KAN, MUI, dinas terkait, serta perguruan tinggi global.',
+        desc: 'Menjalin kemitraan erat bersama BPJPH, Kementerian Agama RI, MUI, dinas terkait, serta perguruan tinggi global.',
         icon: <Award className="w-6 h-6 text-[#6b1282]" />,
         accent: 'border-purple-100 bg-white hover:bg-purple-50/20 text-[#6b1282]',
         spotlight: '#6b1282',
@@ -131,14 +131,22 @@ export const AboutPage: React.FC = () => {
                 <div className="relative rounded-2xl overflow-hidden bg-white p-3">
                   <img
                     src="/assets/images/certificate.png"
-                    alt="Sertifikat Akreditasi LPH UIN SGD"
-                    className="w-full h-auto object-cover rounded-xl"
+                    alt="Sertifikat Akreditasi LPH UIN Sunan Gunung Djati Bandung"
+                    className="w-full h-auto object-contain rounded-xl"
                   />
                   <div className="mt-3 flex items-center justify-between text-xs font-bold text-neutral-600 px-1">
                     <span className="text-emerald-700 flex items-center gap-1">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                       {isEn ? 'Official BPJPH Accredited' : 'Akreditasi Resmi BPJPH'}
                     </span>
+                    <a
+                      href="/assets/docs/Sertifikat_Akreditasi_LPH_UIN_SGD.pdf"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[#6B18A8] hover:underline"
+                    >
+                      {isEn ? 'View PDF' : 'Lihat SK (PDF)'}
+                    </a>
                   </div>
                 </div>
               </BackgroundGradient>

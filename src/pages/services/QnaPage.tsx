@@ -11,7 +11,7 @@ const INITIAL_FAQS_ID: KnowledgeBaseItem[] = [
     id: 1,
     question: 'Bagaimana tahapan pemeriksaan sertifikasi halal jalur reguler di LPH UIN SGD Bandung?',
     answer:
-      'Pemeriksaan halal jalur reguler di LPH UIN SGD mencakup 5 tahapan utama: (1) Pendaftaran permohonan di SIHALAL BPJPH dan memilih LPH UIN Sunan Gunung Djati (Kode: LPH-018-ID), (2) Verifikasi kelengkapan berkas dan dokumen Sistem Jaminan Produk Halal (SJPH), (3) Penjadwalan dan pelaksanaan audit lapangan fasilitas produksi oleh Tim Auditor Halal berlisensi, (4) Pengujian laboratorium terakreditasi apabila terdapat bahan kritis yang memerlukan uji deteksi kandungan babi atau kadar alkohol, dan (5) Sidang Fatwa Halal MUI hingga penerbitan Sertifikat Halal resmi oleh BPJPH.',
+      'Pemeriksaan halal jalur reguler di LPH UIN SGD mencakup 5 tahapan utama: (1) Pendaftaran permohonan di SIHALAL BPJPH dan memilih LPH UIN Sunan Gunung Djati Bandung, (2) Verifikasi kelengkapan berkas dan dokumen Sistem Jaminan Produk Halal (SJPH), (3) Penjadwalan dan pelaksanaan audit lapangan fasilitas produksi oleh Tim Auditor Halal berlisensi, (4) Pengujian laboratorium terakreditasi apabila terdapat bahan kritis yang memerlukan uji deteksi kandungan babi atau kadar alkohol, dan (5) Sidang Fatwa Halal MUI hingga penerbitan Sertifikat Halal resmi oleh BPJPH.',
     tags: 'PROSEDUR',
     isActive: true,
     createdAt: new Date().toISOString(),
@@ -64,7 +64,7 @@ const INITIAL_FAQS_EN: KnowledgeBaseItem[] = [
     id: 1,
     question: 'What are the key stages of regular halal inspection at LPH UIN SGD Bandung?',
     answer:
-      'Regular halal inspection at LPH UIN SGD encompasses 5 essential stages: (1) Submission on BPJPH SIHALAL selecting LPH UIN Sunan Gunung Djati (Code: LPH-018-ID), (2) Verification of Halal Assurance System (SJPH) and ingredient documents, (3) On-site production facility audit by licensed lead auditors, (4) Accredited laboratory analysis whenever critical ingredients require testing for pork derivatives or alcohol content, and (5) MUI Fatwa Council decree leading to official BPJPH Halal Certificate issuance.',
+      'Regular halal inspection at LPH UIN SGD encompasses 5 essential stages: (1) Submission on BPJPH SIHALAL selecting LPH UIN Sunan Gunung Djati Bandung, (2) Verification of Halal Assurance System (SJPH) and ingredient documents, (3) On-site production facility audit by licensed halal auditors, (4) Accredited laboratory analysis whenever critical ingredients require testing for pork derivatives or alcohol content, and (5) MUI Fatwa Council decree leading to official BPJPH Halal Certificate issuance.',
     tags: 'PROCEDURE',
     isActive: true,
     createdAt: new Date().toISOString(),

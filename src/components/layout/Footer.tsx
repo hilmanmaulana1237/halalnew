@@ -152,7 +152,10 @@ export const Footer: React.FC = () => {
                 </div>
                 <div>
                   <div className="text-xs text-neutral-400">{t('footer_office_phone')}</div>
-                  <a href="tel:0227800525" className="text-white hover:text-[#F5D32F] font-bold transition-colors">
+                  <a href="tel:08121462581" className="text-white hover:text-[#F5D32F] font-bold transition-colors block">
+                    08121462581
+                  </a>
+                  <a href="tel:0227800525" className="text-neutral-300 hover:text-[#F5D32F] text-xs font-semibold transition-colors">
                     (022) 7800525
                   </a>
                 </div>
@@ -163,8 +166,8 @@ export const Footer: React.FC = () => {
                 </div>
                 <div>
                   <div className="text-xs text-neutral-400">{isEn ? 'Official Email' : 'Email Resmi'}</div>
-                  <a href="mailto:halal@uinsgd.ac.id" className="text-white hover:text-[#F5D32F] font-bold transition-colors">
-                    halal@uinsgd.ac.id
+                  <a href="mailto:lph_halal@uinsgd.ac.id" className="text-white hover:text-[#F5D32F] font-bold transition-colors">
+                    lph_halal@uinsgd.ac.id
                   </a>
                 </div>
               </li>
@@ -178,8 +181,8 @@ export const Footer: React.FC = () => {
                   </p>
                   <p className="mt-0.5 text-neutral-300">
                     {isEn
-                      ? 'Integrated Campus Complex UIN Sunan Gunung Djati Bandung, Jl. Cimencrang, Gedebage, Bandung, West Java 40294'
-                      : 'Kawasan Kampus Terpadu UIN Sunan Gunung Djati Bandung, Jl. Cimencrang, Gedebage, Kota Bandung, Jawa Barat 40294'}
+                      ? 'Integrated Campus Complex UIN SGD, Jl. Cimencrang, Gedebage · Registered Office: Jl. A.H. Nasution No. 105 Cibiru, Bandung 40294'
+                      : 'Kawasan Kampus Terpadu UIN SGD, Jl. Cimencrang, Gedebage · Alamat SK: Jl. A.H. Nasution No. 105 Cibiru, Kota Bandung'}
                   </p>
                 </div>
               </li>
@@ -197,9 +200,9 @@ export const Footer: React.FC = () => {
           <div className="flex items-center gap-3 flex-wrap">
             <span className="text-[#F5D32F] font-bold">{t('footer_accreditation')}</span>
             <span className="text-[#C9A5E8]">•</span>
-            <span className="text-white font-bold">No. Reg: LPH-018-ID</span>
+            <span className="text-white font-bold">{isEn ? 'Food & Beverage Scope' : 'Lingkup Makanan & Minuman'}</span>
             <span className="text-[#C9A5E8]">•</span>
-            <span className="text-[#F5D32F] font-bold">{isEn ? 'Accredited Testing Laboratory' : 'Laboratorium Terakreditasi KAN'}</span>
+            <span className="text-[#F5D32F] font-bold">{isEn ? 'Valid until May 24, 2028' : 'Berlaku s.d. 24 Mei 2028'}</span>
           </div>
         </div>
       </div>

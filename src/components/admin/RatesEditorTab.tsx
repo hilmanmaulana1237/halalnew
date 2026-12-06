@@ -129,7 +129,7 @@ export const RatesEditorTab: React.FC<RatesEditorTabProps> = ({ onLogAudit }) =>
     setSaveSuccessMsg('Konfigurasi Tarif Flyer Resmi LPH berhasil disimpan & disinkronkan ke halaman /layanan/kalkulator.');
     setTimeout(() => setSaveSuccessMsg(null), 4000);
     if (onLogAudit) {
-      onLogAudit('Memperbarui tarif skema flyer kalkulator', 'Kota Bandung, Jabar & Luar Indonesia');
+      onLogAudit('Memperbarui tarif skema flyer kalkulator', 'Kota Bandung, Jabar, Luar Jabar & Luar RI');
     }
   };
 
@@ -262,6 +262,60 @@ export const RatesEditorTab: React.FC<RatesEditorTabProps> = ({ onLogAudit }) =>
         'Tarif Pemeriksaan LPH': flyerRates.jabar.besar,
         'Total Biaya': flyerRates.jabar.besar,
         'Dasar Regulasi': 'Flyer Skema Reguler LPH UIN SGD',
+        Status: 'Aktif (Live Sync)',
+      },
+      {
+        'Komponen Biaya': 'Kalkulator LPH - Luar Jawa Barat (Mikro/Kecil 0-50 Produk)',
+        'Skala Usaha': 'Mikro / Kecil',
+        'Tarif BPJPH (Kas Negara)': 0,
+        'Tarif Pemeriksaan LPH': flyerRates.luarJabar.mikroKecil.p0_50,
+        'Total Biaya': flyerRates.luarJabar.mikroKecil.p0_50,
+        'Dasar Regulasi': 'Tarif Estimasi Luar Jawa Barat',
+        Status: 'Aktif (Live Sync)',
+      },
+      {
+        'Komponen Biaya': 'Kalkulator LPH - Luar Jawa Barat (Mikro/Kecil 50-100 Produk)',
+        'Skala Usaha': 'Mikro / Kecil',
+        'Tarif BPJPH (Kas Negara)': 0,
+        'Tarif Pemeriksaan LPH': flyerRates.luarJabar.mikroKecil.p50_100,
+        'Total Biaya': flyerRates.luarJabar.mikroKecil.p50_100,
+        'Dasar Regulasi': 'Tarif Estimasi Luar Jawa Barat',
+        Status: 'Aktif (Live Sync)',
+      },
+      {
+        'Komponen Biaya': 'Kalkulator LPH - Luar Jawa Barat (Mikro/Kecil 100-200 Produk)',
+        'Skala Usaha': 'Mikro / Kecil',
+        'Tarif BPJPH (Kas Negara)': 0,
+        'Tarif Pemeriksaan LPH': flyerRates.luarJabar.mikroKecil.p100_200,
+        'Total Biaya': flyerRates.luarJabar.mikroKecil.p100_200,
+        'Dasar Regulasi': 'Tarif Estimasi Luar Jawa Barat',
+        Status: 'Aktif (Live Sync)',
+      },
+      {
+        'Komponen Biaya': 'Kalkulator LPH - Luar Jawa Barat (Mikro/Kecil >200 Produk)',
+        'Skala Usaha': 'Mikro / Kecil',
+        'Tarif BPJPH (Kas Negara)': 0,
+        'Tarif Pemeriksaan LPH': flyerRates.luarJabar.mikroKecil.pOver200,
+        'Total Biaya': flyerRates.luarJabar.mikroKecil.pOver200,
+        'Dasar Regulasi': 'Tarif Estimasi Luar Jawa Barat',
+        Status: 'Aktif (Live Sync)',
+      },
+      {
+        'Komponen Biaya': 'Kalkulator LPH - Luar Jawa Barat (Menengah)',
+        'Skala Usaha': 'Menengah',
+        'Tarif BPJPH (Kas Negara)': 0,
+        'Tarif Pemeriksaan LPH': flyerRates.luarJabar.menengah,
+        'Total Biaya': flyerRates.luarJabar.menengah,
+        'Dasar Regulasi': 'Tarif Estimasi Luar Jawa Barat',
+        Status: 'Aktif (Live Sync)',
+      },
+      {
+        'Komponen Biaya': 'Kalkulator LPH - Luar Jawa Barat (Besar)',
+        'Skala Usaha': 'Besar',
+        'Tarif BPJPH (Kas Negara)': 0,
+        'Tarif Pemeriksaan LPH': flyerRates.luarJabar.besar,
+        'Total Biaya': flyerRates.luarJabar.besar,
+        'Dasar Regulasi': 'Tarif Estimasi Luar Jawa Barat',
         Status: 'Aktif (Live Sync)',
       },
       {
@@ -413,8 +467,8 @@ export const RatesEditorTab: React.FC<RatesEditorTabProps> = ({ onLogAudit }) =>
           </div>
         </div>
 
-        {/* 3 Columns Preview of Flyer Rates */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {/* 4 Columns Preview of Flyer & Regional Rates */}
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
           {/* Kota Bandung */}
           <div className="p-4 rounded-2xl bg-[#FAF7FD] border border-[#C9A5E8]/40 space-y-3">
             <div className="flex items-center justify-between">
@@ -482,6 +536,45 @@ export const RatesEditorTab: React.FC<RatesEditorTabProps> = ({ onLogAudit }) =>
                 <span className="font-bold text-neutral-700 text-[11px]">&gt; 200 Produk</span>
                 <span className="font-mono font-black text-[#6B18A8] text-[11px]">
                   {formatRupiah(flyerRates.jabar.mikroKecil.pOver200)}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Luar Jawa Barat */}
+          <div className="p-4 rounded-2xl bg-[#FFFDF2] border border-[#F5D32F]/70 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-1.5">
+                <MapPin className="w-4 h-4 text-[#b45309]" />
+                <span className="font-extrabold text-xs text-neutral-800">Luar Jawa Barat</span>
+              </div>
+              <Chip size="sm" className="bg-[#FFF7D1] text-[#713f12] border border-[#F5D32F] text-[9px] font-bold">
+                Dapat Diedit
+              </Chip>
+            </div>
+            <div className="space-y-1.5 text-xs">
+              <div className="p-2 rounded-xl bg-white border border-[#F5D32F]/50 flex items-center justify-between">
+                <span className="font-bold text-neutral-700 text-[11px]">UMK 0 - 50 Produk</span>
+                <span className="font-mono font-black text-[#713f12] text-[11px]">
+                  {formatRupiah(flyerRates.luarJabar.mikroKecil.p0_50)}
+                </span>
+              </div>
+              <div className="p-2 rounded-xl bg-white border border-[#F5D32F]/50 flex items-center justify-between">
+                <span className="font-bold text-neutral-700 text-[11px]">UMK &gt; 200 Produk</span>
+                <span className="font-mono font-black text-[#713f12] text-[11px]">
+                  {formatRupiah(flyerRates.luarJabar.mikroKecil.pOver200)}
+                </span>
+              </div>
+              <div className="p-2 rounded-xl bg-white border border-[#F5D32F]/50 flex items-center justify-between">
+                <span className="font-bold text-neutral-700 text-[11px]">Skala Menengah</span>
+                <span className="font-mono font-black text-[#713f12] text-[11px]">
+                  {formatRupiah(flyerRates.luarJabar.menengah)}
+                </span>
+              </div>
+              <div className="p-2 rounded-xl bg-white border border-[#F5D32F]/50 flex items-center justify-between">
+                <span className="font-bold text-neutral-700 text-[11px]">Skala Besar</span>
+                <span className="font-mono font-black text-[#713f12] text-[11px]">
+                  {formatRupiah(flyerRates.luarJabar.besar)}
                 </span>
               </div>
             </div>
@@ -726,7 +819,7 @@ export const RatesEditorTab: React.FC<RatesEditorTabProps> = ({ onLogAudit }) =>
           <div className="flex items-center gap-2">
             <FlaskConical className="w-4 h-4 text-[#6B18A8]" />
             <h4 className="text-sm font-bold text-neutral-800">
-              Tarif Uji Laboratorium Halal Terakreditasi (KAN)
+              Tarif Uji Laboratorium Halal Resmi
             </h4>
           </div>
 
@@ -737,11 +830,11 @@ export const RatesEditorTab: React.FC<RatesEditorTabProps> = ({ onLogAudit }) =>
                   Uji Laboratorium Deteksi Kandungan Babi (Per Sampel)
                 </span>
                 <Chip size="sm" className="bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[10px]">
-                  LP-1542-IDN
+                  Uji Bahan Kritis
                 </Chip>
               </div>
               <p className="text-[11px] text-neutral-500">
-                Pemeriksaan molekuler deteksi cemaran babi pada daging, gelatin, dan kapsul obat.
+                Pemeriksaan laboratorium deteksi cemaran babi pada daging, gelatin, dan kapsul obat.
               </p>
               <div>
                 <label className="text-[10px] font-bold text-neutral-500 uppercase block mb-1">
@@ -762,7 +855,7 @@ export const RatesEditorTab: React.FC<RatesEditorTabProps> = ({ onLogAudit }) =>
                   Uji Laboratorium Kadar Alkohol / Etanol (Per Sampel)
                 </span>
                 <Chip size="sm" className="bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[10px]">
-                  LP-1542-IDN
+                  Uji Alkohol
                 </Chip>
               </div>
               <p className="text-[11px] text-neutral-500">
@@ -1066,11 +1159,135 @@ export const RatesEditorTab: React.FC<RatesEditorTabProps> = ({ onLogAudit }) =>
                     </div>
                   </div>
 
+                  {/* Wilayah Luar Jawa Barat (Mikro/Kecil + Menengah & Besar) */}
+                  <div className="p-4 rounded-2xl bg-[#FFFDF2] border border-[#F5D32F]/70 space-y-3">
+                    <h5 className="text-xs font-black text-[#713f12] uppercase tracking-wide flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-[#b45309]" />
+                      <span>4. Wilayah Luar Jawa Barat</span>
+                    </h5>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[11px] font-bold text-neutral-700 mb-1">
+                          Mikro/Kecil 0 - 50 Produk (Rp)
+                        </label>
+                        <Input
+                          type="number"
+                          value={String(flyerForm.luarJabar.mikroKecil.p0_50)}
+                          onChange={(e) =>
+                            setFlyerForm({
+                              ...flyerForm,
+                              luarJabar: {
+                                ...flyerForm.luarJabar,
+                                mikroKecil: { ...flyerForm.luarJabar.mikroKecil, p0_50: Number(e.target.value) },
+                              },
+                            })
+                          }
+                          required
+                          className="w-full text-xs font-mono font-bold bg-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold text-neutral-700 mb-1">
+                          Mikro/Kecil 50 - 100 Produk (Rp)
+                        </label>
+                        <Input
+                          type="number"
+                          value={String(flyerForm.luarJabar.mikroKecil.p50_100)}
+                          onChange={(e) =>
+                            setFlyerForm({
+                              ...flyerForm,
+                              luarJabar: {
+                                ...flyerForm.luarJabar,
+                                mikroKecil: { ...flyerForm.luarJabar.mikroKecil, p50_100: Number(e.target.value) },
+                              },
+                            })
+                          }
+                          required
+                          className="w-full text-xs font-mono font-bold bg-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold text-neutral-700 mb-1">
+                          Mikro/Kecil 100 - 200 Produk (Rp)
+                        </label>
+                        <Input
+                          type="number"
+                          value={String(flyerForm.luarJabar.mikroKecil.p100_200)}
+                          onChange={(e) =>
+                            setFlyerForm({
+                              ...flyerForm,
+                              luarJabar: {
+                                ...flyerForm.luarJabar,
+                                mikroKecil: { ...flyerForm.luarJabar.mikroKecil, p100_200: Number(e.target.value) },
+                              },
+                            })
+                          }
+                          required
+                          className="w-full text-xs font-mono font-bold bg-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold text-neutral-700 mb-1">
+                          Mikro/Kecil &gt; 200 Produk (Rp)
+                        </label>
+                        <Input
+                          type="number"
+                          value={String(flyerForm.luarJabar.mikroKecil.pOver200)}
+                          onChange={(e) =>
+                            setFlyerForm({
+                              ...flyerForm,
+                              luarJabar: {
+                                ...flyerForm.luarJabar,
+                                mikroKecil: { ...flyerForm.luarJabar.mikroKecil, pOver200: Number(e.target.value) },
+                              },
+                            })
+                          }
+                          required
+                          className="w-full text-xs font-mono font-bold bg-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold text-neutral-700 mb-1">
+                          Skala Usaha Menengah (Rp)
+                        </label>
+                        <Input
+                          type="number"
+                          value={String(flyerForm.luarJabar.menengah)}
+                          onChange={(e) =>
+                            setFlyerForm({
+                              ...flyerForm,
+                              luarJabar: { ...flyerForm.luarJabar, menengah: Number(e.target.value) },
+                            })
+                          }
+                          required
+                          className="w-full text-xs font-mono font-bold bg-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold text-neutral-700 mb-1">
+                          Skala Usaha Besar (Rp)
+                        </label>
+                        <Input
+                          type="number"
+                          value={String(flyerForm.luarJabar.besar)}
+                          onChange={(e) =>
+                            setFlyerForm({
+                              ...flyerForm,
+                              luarJabar: { ...flyerForm.luarJabar, besar: Number(e.target.value) },
+                            })
+                          }
+                          required
+                          className="w-full text-xs font-mono font-bold bg-white"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
                   {/* Luar Indonesia & Kontak WhatsApp */}
                   <div className="p-4 rounded-2xl bg-[#FAF7FD] border border-[#C9A5E8]/35 space-y-3">
                     <h5 className="text-xs font-black text-[#6B18A8] uppercase tracking-wide flex items-center gap-1.5">
                       <Phone className="w-3.5 h-3.5" />
-                      <span>4. Luar Indonesia &amp; Kontak WhatsApp</span>
+                      <span>5. Luar Indonesia &amp; Kontak WhatsApp</span>
                     </h5>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
