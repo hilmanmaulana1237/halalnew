@@ -57,8 +57,8 @@ export const getDirectors = (isEn: boolean): Director[] => [
       : 'Pimpinan Teknis LPH UIN SGD',
     image: '/assets/images/uin_sgd/director_tri.webp',
     quote: isEn
-      ? "LPH UIN SGD is committed to delivering swift, transparent, and accountable inspection grounded in Sharia compliance and accredited laboratory precision."
-      : "LPH UIN SGD berkomitmen memberikan pelayanan prima, cepat, akuntabel, dan berbasis integritas syar'i serta pengujian laboratorium yang presisi demi melindungi hak konsumen muslim.",
+      ? "LPH UIN SGD is committed to delivering swift, transparent, and accountable inspection grounded in Sharia compliance and accurate laboratory testing."
+      : "LPH UIN SGD berkomitmen memberikan pelayanan ramah, cepat, jelas, dan sesuai aturan syariah serta didukung pengujian laboratorium yang akurat demi melindungi konsumen muslim.",
     education: isEn
       ? [
         'Doctor (Ph.D) in Biological Sciences & Applied Life Sciences',
@@ -92,8 +92,8 @@ export const getUinServices = (isEn: boolean) => [
   {
     title: isEn ? 'Regular Halal Certification' : 'Sertifikasi Halal Reguler',
     description: isEn
-      ? 'Comprehensive scientific inspection and audit for medium and large industries by certified BPJPH & MUI auditors.'
-      : 'Pemeriksaan dan audit saintifik komprehensif bagi industri menengah dan besar oleh auditor halal bersertifikasi nasional BPJPH & MUI.',
+      ? 'Thorough halal inspection and audit for medium and large businesses by nationally certified BPJPH & MUI auditors.'
+      : 'Pemeriksaan halal menyeluruh bagi usaha menengah dan besar oleh auditor halal bersertifikasi resmi BPJPH & MUI.',
     url: 'https://lph.uinsgd.ac.id/',
     icon: React.createElement(ShieldCheck, { className: 'w-6 h-6 text-[#6B18A8]' }),
     badge: isEn ? 'Accredited LPH' : 'LPH Terakreditasi',
@@ -114,8 +114,8 @@ export const getUinServices = (isEn: boolean) => [
   {
     title: isEn ? 'Integrated Halal Testing Laboratory' : 'Laboratorium Pengujian Halal Terpadu',
     description: isEn
-      ? 'High-precision scientific testing: Pork derivative detection, alcohol content analysis, and gelatin verification.'
-      : 'Uji laboratorium presisi: Deteksi kandungan babi, uji batas alkohol/etanol, serta pemeriksaan kehalalan gelatin.',
+      ? 'Trusted laboratory testing: Pork detection, alcohol testing, and gelatin verification.'
+      : 'Pengujian laboratorium terpercaya: Cek kandungan babi, uji batas alkohol, serta pemeriksaan kehalalan gelatin.',
     url: 'https://halal.uinsgd.ac.id/laboratorium-pengujian-halal/',
     icon: React.createElement(FlaskConical, { className: 'w-6 h-6 text-[#6B18A8]' }),
     badge: isEn ? 'Accredited Lab' : 'Lab Terakreditasi',

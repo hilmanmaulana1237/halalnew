@@ -30,15 +30,15 @@ export const AboutPage: React.FC = () => {
   const values = isEn
     ? [
       {
-        title: 'Sharia Integrity',
-        desc: 'Upholding halal compliance standards based on MUI fatwas and halal product assurance regulations unconditionally and reliably.',
+        title: 'Sharia Compliant',
+        desc: 'Conducting reliable halal inspections based on MUI fatwas and official government regulations.',
         icon: <ShieldCheck className="w-6 h-6 text-[#6b1282]" />,
         accent: 'border-purple-100 bg-white hover:bg-purple-50/20 text-[#6b1282]',
         spotlight: '#6b1282',
       },
       {
-        title: 'Scientific Excellence',
-        desc: 'Supported by modern accredited testing laboratories for high-accuracy scientific validation of critical ingredients.',
+        title: 'Official Testing Laboratory',
+        desc: 'Supported by official modern testing laboratories for accurate ingredient checks.',
         icon: <Sparkles className="w-6 h-6 text-[#6b1282]" />,
         accent: 'border-purple-100 bg-white hover:bg-purple-50/20 text-[#6b1282]',
         spotlight: '#6b1282',
@@ -60,15 +60,15 @@ export const AboutPage: React.FC = () => {
     ]
     : [
       {
-        title: 'Integritas Syar’i',
-        desc: 'Menegakkan standar kepatuhan halal berlandaskan fatwa MUI dan regulasi jaminan produk halal secara mutlak dan terpercaya.',
+        title: 'Sesuai Syariat Islam',
+        desc: 'Menjalankan pemeriksaan halal sesuai fatwa MUI dan aturan resmi pemerintah secara terpercaya.',
         icon: <ShieldCheck className="w-6 h-6 text-[#6b1282]" />,
         accent: 'border-purple-100 bg-white hover:bg-purple-50/20 text-[#6b1282]',
         spotlight: '#6b1282',
       },
       {
-        title: 'Keunggulan Saintifik',
-        desc: 'Didukung laboratorium pengujian modern terakreditasi resmi untuk pemeriksaan kandungan bahan baku secara akurat.',
+        title: 'Laboratorium Resmi',
+        desc: 'Didukung laboratorium pengujian modern resmi untuk pemeriksaan kandungan bahan baku secara akurat.',
         icon: <Sparkles className="w-6 h-6 text-[#6b1282]" />,
         accent: 'border-purple-100 bg-white hover:bg-purple-50/20 text-[#6b1282]',
         spotlight: '#6b1282',
@@ -116,8 +116,8 @@ export const AboutPage: React.FC = () => {
           </h1>
           <p className="mt-4 text-base sm:text-lg text-neutral-200 max-w-3xl mx-auto leading-relaxed font-normal">
             {isEn
-              ? 'Advancing an integrated halal ecosystem based on the "Halalsphere University" paradigm through scientific research, regular audits, professional competency training, and precision laboratories.'
-              : 'Menegakkan ekosistem halal terpadu berbasis paradigma "Halalsphere University" melalui riset saintifik, pemeriksaan reguler, pelatihan kompetensi, dan laboratorium presisi tinggi.'}
+              ? 'Serving regular halal inspections, halal competency training, and official laboratory testing to support businesses and national industry.'
+              : 'Melayani pemeriksaan halal reguler, pelatihan tenaga halal, dan pengujian laboratorium resmi untuk mendukung usaha dan industri nasional.'}
           </p>
         </div>
       </section>
@@ -298,10 +298,10 @@ export const AboutPage: React.FC = () => {
           <SectionHeader
             badge={isEn ? "EXECUTIVE BOARD & PATRON" : "DEWAN PIMPINAN & PEMBINA"}
             badgeColor="yellow"
-            title={isEn ? "Leadership with Sharia Integrity & Halal Research Excellence" : "Kepemimpinan Berintegritas Syar’i & Keunggulan Riset Halal"}
+            title={isEn ? "Leadership & Expert Team of LPH UIN SGD" : "Pimpinan & Tim Ahli LPH UIN SGD"}
             subtitle={isEn
-              ? "Synergy between university strategic vision and scientific research expertise to safeguard halal audit quality, accredited laboratory accountability, and public welfare."
-              : "Sinergi visi strategis universitas dan keahlian riset ilmiah untuk mengawal mutu pemeriksaan halal, akuntabilitas laboratorium terakreditasi, dan kemaslahatan industri bagi masyarakat."}
+              ? "Combining campus experience and expert teams to uphold halal inspection quality and official laboratory services for the public."
+              : "Perpaduan pengalaman kampus dan tim ahli untuk menjaga mutu pemeriksaan halal serta layanan laboratorium resmi bagi masyarakat."}
           />
 
           <div className="mt-24 lg:mt-36 space-y-28 lg:space-y-48">

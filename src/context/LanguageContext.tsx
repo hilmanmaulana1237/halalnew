@@ -24,7 +24,7 @@ export const translations: Translations = {
   menu_about_title: { id: 'Tentang Kami', en: 'About Us' },
   menu_about_desc: { id: 'Profil kelembagaan, sejarah, dan dedikasi LPH UIN SGD.', en: 'Institutional profile, history, and LPH UIN SGD dedication.' },
   menu_vision_title: { id: 'Visi & Tata Nilai', en: 'Vision & Core Values' },
-  menu_vision_desc: { id: 'Integritas syar’i, keunggulan saintifik, dan pelayanan ramah pelaku usaha.', en: 'Sharia integrity, scientific excellence, and business-friendly service.' },
+  menu_vision_desc: { id: 'Sesuai syariat Islam, pengujian akurat, dan pelayanan ramah bagi pelaku usaha.', en: 'Sharia-compliant, accurate testing, and business-friendly service.' },
   menu_structure_title: { id: 'Struktur Organisasi', en: 'Organizational Structure' },
   menu_structure_desc: { id: 'Dewan pimpinan, auditor ahli, penyelia halal, dan tenaga laboratorium.', en: 'Executive board, certified auditors, halal supervisors, and laboratory team.' },
   menu_legality_title: { id: 'Legalitas & Akreditasi', en: 'Legality & Accreditation' },

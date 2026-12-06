@@ -310,12 +310,12 @@ export const HomePage: React.FC = () => {
                   </div>
                   <div>
                     <h4 className="font-bold text-[#292333] text-sm">
-                      {isEn ? 'Sharia Integrity' : 'Integritas Syar’i'}
+                      {isEn ? 'Sharia Compliant' : 'Sesuai Syariat Islam'}
                     </h4>
                     <p className="text-xs text-[#756D7C] mt-1">
                       {isEn
-                        ? 'Absolute compliance with MUI fatwas and halal product assurance regulations.'
-                        : 'Kepatuhan mutlak terhadap fatwa MUI dan regulasi jaminan produk halal.'}
+                        ? 'Full compliance with MUI fatwas and official halal product assurance rules.'
+                        : 'Patuh pada fatwa MUI serta aturan resmi jaminan produk halal.'}
                     </p>
                   </div>
                 </div>
@@ -326,12 +326,12 @@ export const HomePage: React.FC = () => {
                   </div>
                   <div>
                     <h4 className="font-bold text-[#292333] text-sm">
-                      {isEn ? 'Scientific & Precision' : 'Saintifik & Presisi'}
+                      {isEn ? 'Trusted Lab Testing' : 'Pengujian Terpercaya'}
                     </h4>
                     <p className="text-xs text-[#756D7C] mt-1">
                       {isEn
-                        ? 'Accredited laboratory testing for porcine DNA and ethanol contamination.'
-                        : 'Laboratorium pengujian deteksi kandungan babi dan cemaran alkohol terakreditasi resmi.'}
+                        ? 'Official laboratory testing for pork detection and alcohol content.'
+                        : 'Laboratorium resmi untuk memeriksa kandungan babi dan kadar alkohol pada produk.'}
                     </p>
                   </div>
                 </div>
@@ -369,8 +369,8 @@ export const HomePage: React.FC = () => {
             badgeColor="yellow"
             title={isEn ? 'Excellence in Every Step of Halal Certification' : 'Kemudahan dalam Setiap Langkah Sertifikasi Halal'}
             subtitle={isEn
-              ? 'Comprehensive end-to-end inspection ensuring your products meet both Islamic sharia requirements and government regulations.'
-              : 'Pemeriksaan komprehensif dari hulu ke hilir untuk memastikan produk Anda memenuhi syarat syariah dan regulasi pemerintah.'}
+              ? 'Complete inspection from start to finish ensuring your products meet both halal requirements and government rules.'
+              : 'Pemeriksaan menyeluruh dari awal hingga akhir untuk memastikan produk Anda memenuhi syarat halal dan aturan pemerintah.'}
           />
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -442,8 +442,8 @@ export const HomePage: React.FC = () => {
                   </h3>
                   <p className="text-[#756D7C] text-sm leading-relaxed mt-3">
                     {isEn
-                      ? 'Accredited laboratory testing services for manufacturers: porcine DNA detection with high sensitivity, ethanol residual analysis, and gelatin & fatty acid profiling.'
-                      : 'Layanan pengujian saintifik Laboratorium Terpadu terakreditasi resmi bagi pelaku usaha: deteksi kandungan babi sensitivitas tinggi, uji cemaran alkohol/etanol, serta analisa gelatin dan asam lemak.'}
+                      ? 'Official laboratory testing services for businesses: pork detection, alcohol testing, as well as gelatin and fatty acid checks.'
+                      : 'Layanan pengujian laboratorium resmi bagi pelaku usaha: pengecekan kandungan babi, kadar alkohol, serta uji gelatin dan bahan lemak.'}
                   </p>
                 </div>
               </div>
@@ -484,8 +484,8 @@ export const HomePage: React.FC = () => {
             badgeColor="yellow"
             title={isEn ? "Flagship Services of LPH UIN SGD" : "Layanan Unggulan LPH UIN SGD"}
             subtitle={isEn
-              ? "Comprehensive ecosystem from regular industrial halal audit to precision molecular bio-testing."
-              : "Ekosistem komprehensif mulai dari audit halal reguler industri hingga pengujian molekuler hayati tingkat lanjut."}
+              ? "Complete services from regular business halal inspection to official laboratory testing."
+              : "Layanan lengkap mulai dari pemeriksaan halal usaha dan pabrik hingga pengujian laboratorium resmi."}
           />
 
           <BentoGrid className="max-w-[1440px] xl:max-w-[1536px]">
@@ -766,10 +766,10 @@ export const HomePage: React.FC = () => {
           <SectionHeader
             badge={isEn ? "EXECUTIVE BOARD & PATRON" : "DEWAN PIMPINAN & PEMBINA"}
             badgeColor="yellow"
-            title={isEn ? "Leadership with Sharia Integrity & Halal Research Excellence" : "Kepemimpinan Berintegritas Syar’i & Keunggulan Riset Halal"}
+            title={isEn ? "Leadership & Expert Team of LPH UIN SGD" : "Pimpinan & Tim Ahli LPH UIN SGD"}
             subtitle={isEn
-              ? "Synergy between university strategic vision and bio-science research expertise to safeguard halal audit quality, accredited laboratory accountability, and public welfare."
-              : "Sinergi visi strategis universitas dan keahlian riset sains hayati untuk mengawal mutu pemeriksaan halal, akuntabilitas laboratorium terakreditasi resmi, dan kemaslahatan industri bagi umat."}
+              ? "Combining campus experience and expert teams to uphold halal inspection quality and official laboratory services for the public."
+              : "Perpaduan pengalaman kampus dan tim ahli untuk menjaga mutu pemeriksaan halal serta layanan laboratorium resmi bagi masyarakat."}
           />
 
           <div className="mt-24 lg:mt-36 space-y-28 lg:space-y-48">

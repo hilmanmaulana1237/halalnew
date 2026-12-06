@@ -67,7 +67,7 @@ const STEPS_ID: StepItem[] = [
     points: [
       "Audit ketertelusuran (traceability) alur proses produksi",
       "Pengambilan sampel bahan kritis secara aseptik",
-      "Pengujian laboratorium presisi tinggi dengan hasil akuntabel",
+      "Pengujian laboratorium resmi dengan hasil yang akurat dan jelas",
     ],
     ctaText: "Lihat Layanan Laboratorium",
     ctaLink: "/tentang",

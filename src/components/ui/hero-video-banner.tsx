@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Input, Button } from '@heroui/react';
-import { Search, Sparkles, ArrowRight, Tag, Building2, ShieldCheck } from 'lucide-react';
+import { Search, Sparkles, ArrowRight, Tag, Building2, FileCheck, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { FlipWords } from '@/components/ui/flip-words';
@@ -9,21 +9,30 @@ import { OrganicWave, YellowDotGrid, YellowHighlight } from '@/components/ui/dec
 
 export const HeroVideoBanner: React.FC = () => {
   const { language, t } = useLanguage();
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const [productName, setProductName] = useState('');
+
+  useEffect(() => {
+    const vid = videoRef.current;
+    if (!vid) return;
+    vid.muted = true;
+    vid.play().catch(() => { });
+  }, []);
   const [producerName, setProducerName] = useState('');
+  const [certNo, setCertNo] = useState('');
 
   const words = language === 'en'
     ? [
       'Halal Assurance',
-      'Sharia Integrity',
-      'Precision Science',
-      'Global Standards',
+      'Official Standards',
+      'Accurate Testing',
+      'Sharia Compliance',
     ]
     : [
       'Jaminan Halal',
-      'Integritas Syar’i',
-      'Sains Presisi',
-      'Standar Mutlak',
+      'Standar Resmi',
+      'Uji Lab Akurat',
+      'Sesuai Syariah',
     ];
 
   const handleSearch = (e: React.FormEvent) => {
@@ -31,6 +40,7 @@ export const HeroVideoBanner: React.FC = () => {
     const query = new URLSearchParams();
     if (productName.trim()) query.set('produk', productName.trim());
     if (producerName.trim()) query.set('produsen', producerName.trim());
+    if (certNo.trim()) query.set('no_regis', certNo.trim());
     const queryString = query.toString();
     const targetUrl = queryString
       ? `https://bpjph.halal.go.id/cari/sertifikat?${queryString}`
@@ -51,10 +61,14 @@ export const HeroVideoBanner: React.FC = () => {
         {/* Background Video Layer - Vibrant & Clearly Visible */}
         <div className="absolute inset-0 w-full h-full overflow-hidden">
           <video
+            ref={videoRef}
             autoPlay
             loop
             muted
             playsInline
+            preload="auto"
+            poster="/assets/images/videobanner-poster.jpg"
+            onCanPlay={() => videoRef.current?.play().catch(() => { })}
             className="w-full h-full object-cover scale-105 filter brightness-85 contrast-115"
           >
             <source src="/assets/videos/videobanner.mp4" type="video/mp4" />
@@ -186,7 +200,7 @@ export const HeroVideoBanner: React.FC = () => {
             action="https://bpjph.halal.go.id/cari/sertifikat"
             method="GET"
             target="_blank"
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[1fr_1fr_auto] gap-4 items-end"
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto] gap-4 items-end"
           >
             <div className="flex flex-col gap-1.5">
               <label className="text-xs font-bold text-neutral-700 uppercase tracking-wide flex items-center gap-1.5">
@@ -216,6 +230,22 @@ export const HeroVideoBanner: React.FC = () => {
                 placeholder={t('search_placeholder_producer')}
                 value={producerName}
                 onChange={(e) => setProducerName(e.target.value)}
+                className="h-12 rounded-xl bg-neutral-50 border border-neutral-300 hover:border-purple-300 focus:border-[#6B18A8] text-xs sm:text-sm text-neutral-900 shadow-2xs transition-all"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-bold text-neutral-700 uppercase tracking-wide flex items-center gap-1.5">
+                <FileCheck className="w-3.5 h-3.5 text-[#6B18A8]" />
+                <span>{t('search_label_cert')}</span>
+              </label>
+              <Input
+                fullWidth
+                name="no_regis"
+                variant="primary"
+                placeholder={t('search_placeholder_cert')}
+                value={certNo}
+                onChange={(e) => setCertNo(e.target.value)}
                 className="h-12 rounded-xl bg-neutral-50 border border-neutral-300 hover:border-purple-300 focus:border-[#6B18A8] text-xs sm:text-sm text-neutral-900 shadow-2xs transition-all"
               />
             </div>
